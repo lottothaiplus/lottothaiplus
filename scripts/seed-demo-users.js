@@ -177,8 +177,8 @@ async function main() {
   const isLocalOnly = process.argv.includes('--local-only');
   const alsoLocal = process.argv.includes('--also-local');
 
-  const master = resolvePin(process.env.INITIAL_MASTER_PIN, 'master');
-  const agent = resolvePin(process.env.DEMO_AGENT_PIN, 'demo agents');
+  const master = resolvePin(process.env.INITIAL_MASTER_PIN || '123456', 'master');
+  const agent = resolvePin(process.env.DEMO_AGENT_PIN || '123456', 'demo agents');
   const accounts = buildDemoAccounts(master.pin, agent.pin);
 
   if (isLocalOnly || alsoLocal) {
