@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ไทยพลัส - ระบบแทงหวยออนไลน์ & บริหารโควต้า</title>
+  
+  <!-- Google Fonts: Prompt & Kanit for modern Thai Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Flatpickr for Date/Time UI (Local Vendor + CDN Fallback) -->
+  <link rel="stylesheet" href="src/vendor/flatpickr.min.css">
+  <link rel="stylesheet" href="src/vendor/flatpickr.dark.css">
+  
+  <!-- Main Styling -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+</head>
+<body>
+
+  <!-- Full-Screen Login Portal (Initially hidden by default, shown only when explicitly needed) -->
+  <div id="loginPortal" class="login-portal" style="display: none;">
+    <div class="login-container">
+      <div class="login-brand">
+        <div class="brand-badge">THAI+</div>
+        <h1>ไทยพลัส</h1>
+        <p>Smart Data Entry & Risk Management System</p>
+        <span class="version-tag" style="display: inline-block; margin-top: 0.5rem; padding: 0.2rem 0.6rem; font-size: 0.75rem; background: rgba(255,255,255,0.1); border-radius: 20px; color: #ccc;">v1.1.0 (Build 2608)</span>
+      </div>
+
+      <!-- Role Selector -->
+      <div id="loginRoleSelector" class="login-role-selector">
+        <h2>เลือกประเภทผู้ใช้งาน</h2>
+        <div class="role-cards">
+          <div class="role-card client-card" data-role="client">
+            <div class="role-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <h3>ผู้ใช้งานทั่วไป</h3>
+            <p>ระบบบันทึกข้อมูล</p>
+          </div>
+          <div class="role-card master-card" data-role="master">
+            <div class="role-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <h3>ผู้ดูแลระบบ (Admin)</h3>
+            <p>จัดการความเสี่ยงและระบบ</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login Form (Dynamic) -->
+      <form id="formLoginUser" class="login-form-group" style="display: none;">
+        <button type="button" id="btnBackToRoles" class="btn-back-roles">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: -3px; margin-right: 4px;"><path d="m15 18-6-6 6-6"/></svg>
+          เปลี่ยนประเภทผู้ใช้งาน
+        </button>
+        <h2 id="loginFormTitle">เข้าสู่ระบบ</h2>
+        
+        <input type="hidden" id="inputLoginRole" name="loginRole" value="client">
+        
+        <div class="form-input-container" id="groupLoginUsername">
+          <label for="inputLoginUsername">ชื่อผู้ใช้ / Username:</label>
+          <input type="text" id="inputLoginUsername" placeholder="ระบุชื่อผู้ใช้">
+        </div>
+
+        <div class="form-input-container">
+          <label for="inputLoginPin">รหัสผ่าน / PIN:</label>
+          <input type="password" id="inputLoginPin" placeholder="••••" required maxlength="6" class="pin-input-big">
+        </div>
+
+        <button type="submit" class="btn-primary btn-login-submit">🔓 เข้าสู่ระบบ</button>
+        
+        <div style="text-align: center; margin-top: 1rem;">
+          <a href="javascript:void(0)" id="btnForgotPinLink" style="color: var(--primary-accent, #3b82f6); font-size: 0.85rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; opacity: 0.9; transition: opacity 0.2s;">
+            🔑 ลืมรหัส PIN? ขอรหัส OTP ผ่าน Telegram
+          </a>
+        </div>
+
+        <!-- Offline Warning Banner -->
+        <div id="loginOfflineWarning" class="offline-warning-banner" style="display: none;">
+          ⚠️ <strong>โหมดออฟไลน์:</strong> เข้าสู่ระบบด้วยข้อมูลล่าสุดบนเครื่อง (ผู้ดูแลระบบจะไม่สามารถ Login ได้)
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Background Glow FX -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-layout">
+    
+    <!-- ================= Left Sidebar (Option A) ================= -->
+    <aside class="app-sidebar" id="appSidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo">
+          <div class="brand-badge">THAI+</div>
+          <div class="brand-text" style="display: flex; flex-direction: column; align-items: flex-start;">
+            <h1>ไทยพลัส</h1>
+            <span style="font-size: 0.65rem; color: var(--text-muted, #888); font-weight: 600;">v1.1.0 (Build 2608)</span>
+          </div>
+        </div>
+        <button id="btnToggleSidebar" class="btn-icon" title="พับ/กางเมนู" aria-label="Toggle Sidebar">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-menu">
+        
+        <!-- Category: Betting -->
+        <div class="sidebar-section">
+          <span class="sidebar-section-title">รับแทง (Betting)</span>
+          <a class="sidebar-link active" data-tab="tabBetting" data-tooltip="คีย์แทงโพยใหม่" title="คีย์แทงโพยใหม่">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </span>
+            <span class="item-text">คีย์แทงโพยใหม่</span>
+          </a>
+          <a class="sidebar-link" data-tab="tabPublicRestrictions" data-tooltip="ประกาศเลขอั้น" title="ประกาศเลขอั้น">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12A10 10 0 0 0 12 2v10z"/><path d="M12 22A10 10 0 0 0 22 12H12z"/><path d="M18 8a6 6 0 0 0-9.33-5"/></svg>
+            </span>
+            <span class="item-text">ประกาศเลขอั้น</span>
+          </a>
+        </div>
+
+        <!-- Category: Analytics -->
+        <div class="sidebar-section" data-admin-only="true">
+          <span class="sidebar-section-title">สถิติ (Analytics) <span class="admin-lock-tag">👑</span></span>
+          <a class="sidebar-link" data-tab="tabAnalytics" data-tooltip="สถิติ & ความเสี่ยง" title="สถิติ & ความเสี่ยง">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </span>
+            <span class="item-text">สถิติ & ความเสี่ยง</span>
+          </a>
+          <a class="sidebar-link" data-tab="tabSlipHistory" data-tooltip="ประวัติ & ตรวจรางวัล" title="ประวัติ & ตรวจรางวัล">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </span>
+            <span class="item-text">ประวัติ & ตรวจรางวัล</span>
+          </a>
+        </div>
+
+        <!-- Category: Settings -->
+        <div class="sidebar-section" data-admin-only="true">
+          <span class="sidebar-section-title">ตั้งค่า (Settings) <span class="admin-lock-tag">👑</span></span>
+          <a class="sidebar-link" data-tab="tabQuotaRestrictions" data-tooltip="เลขอั้น & ปิดรับ" title="เลขอั้น & ปิดรับ">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            </span>
+            <span class="item-text">เลขอั้น & ปิดรับ</span>
+          </a>
+          <a class="sidebar-link" data-tab="tabQuotaRatesCutoff" data-tooltip="ตั้งค่าประเภทหวย" title="ตั้งค่าประเภทหวย">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="item-text">ตั้งค่าประเภทหวย</span>
+          </a>
+          <a class="sidebar-link" data-tab="tabQuotaAutoLimit" data-tooltip="อั้นอัตโนมัติ" title="อั้นอัตโนมัติ">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </span>
+            <span class="item-text">อั้นอัตโนมัติ</span>
+          </a>
+        </div>
+
+        <!-- Category: Management -->
+        <div class="sidebar-section" data-admin-only="true">
+          <span class="sidebar-section-title">จัดการ (Management) <span class="admin-lock-tag">👑</span></span>
+          <a class="sidebar-link" data-tab="tabAgentManagement" data-tooltip="สายงาน & ค่าคอม" title="สายงาน & ค่าคอม">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></svg>
+            </span>
+            <span class="item-text">สายงาน & ค่าคอม</span>
+          </a>
+          <a class="sidebar-link" data-tab="tabHedge" data-tooltip="ส่งออกตัว (Hedge)" title="ส่งออกตัว (Hedge)">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            </span>
+            <span class="item-text">ส่งออกตัว (Hedge)</span>
+          </a>
+          <a class="sidebar-link" data-tab="tabArchivedDraws" data-tooltip="คลังงวดเก่า (Vault)" title="คลังงวดเก่า (Vault)">
+            <span class="item-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
+            </span>
+            <span class="item-text">คลังงวดเก่า (Vault)</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn-panic nav-panic-btn" id="btnEmergencyWipe" title="ลบข้อมูลทั้งหมดแบบเกลี้ยง">
+          <span class="panic-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+          <span class="panic-text">ลบเกลี้ยง (Wipe)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= Main Content Area ================= -->
+    <div class="app-main-wrapper">
+      
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <button id="btnMobileSidebarToggle" class="btn-icon mobile-only" title="เปิดเมนู" aria-label="Toggle Menu">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          
+          <!-- Draw Status Pill (Red Box) -->
+          <div class="draw-status-pill">
+            <span class="pulse-dot"></span>
+            <span class="draw-title">🇹🇭 หวยรัฐบาลไทย</span>
+            <div class="draw-date-box">
+              <span class="draw-date">1 สิงหาคม 2569</span>
+              <div class="countdown-box">
+                <span id="countdownTimer">00 วัน 18:16:02</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Expanded & High-Impact Balance Card (Red Box) -->
+          <div class="balance-card">
+            <!-- Primary Sales Amount Block -->
+            <div class="balance-primary-block">
+              <span class="balance-label">💰 ยอดเงินแทงรวมประจำงวด</span>
+              <span class="balance-amount" id="totalSalesDisplay">0.00 ฿</span>
+            </div>
+
+            <!-- Secondary Metrics Block -->
+            <div class="balance-secondary-block">
+              <span class="balance-sub" id="totalBuyersDisplay">👥 ยอดคนแทง: 0 คน (0 โพย)</span>
+              <div class="balance-breakdown">
+                <span class="badge-breakdown paid" id="paidSalesDisplay">🟢 สด/โอน: 0 ฿</span>
+                <span class="badge-breakdown unpaid" id="unpaidSalesDisplay">🔴 ค้างชำระ: 0 ฿</span>
+              </div>
+            </div>
+
+            <!-- Deposit Action Button -->
+            <button class="btn-icon" id="btnOpenDeposit" title="เติมเงินเครดิต" aria-label="เติมเงินเครดิต">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+
+          <!-- Stacked Far-Right Control Column -->
+          <div class="header-far-right-column">
+            <!-- Action Icons Group -->
+            <div class="header-action-group">
+              <button class="btn-icon" id="btnOpenSystemSettingsModal" title="ศูนย์รวมการตั้งค่า & คู่มือระบบ" aria-label="ตั้งค่าระบบ">
+                ⚙️
+              </button>
+              <button class="btn-icon" id="btnToggleTerminology" title="สลับโหมดคำศัพท์ (โหมดสถิติตัวเลข / โหมดดั้งเดิม)" aria-label="สลับโหมดคำศัพท์">
+                🌐
+              </button>
+              <button class="btn-icon" id="btnToggleAudio" title="เปิด/ปิดเสียงเอฟเฟกต์" aria-label="เปิด/ปิดเสียง">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+              <button class="btn-icon" id="btnToggleViewport" title="สลับโหมด Mobile/Desktop" aria-label="สลับโหมดจอ">
+                📱
+              </button>
+              <button class="btn-icon" id="btnToggleTheme" title="สลับธีม มืด/สว่าง" aria-label="สลับธีม">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              </button>
+            </div>
+
+            <!-- Role Status & Toggle Button -->
+            <div class="role-badge-box">
+              <span class="role-pill" id="roleBadgeDisplay">👤 ผู้ใช้ทั่วไป</span>
+              <button class="btn-role-toggle" id="btnToggleRole">🔑 สลับโหมดแอดมิน</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Marquee Announcement Ticker Bar -->
+      <div class="marquee-ticker-bar">
+        <span class="ticker-badge">📢 ประกาศ</span>
+        <div class="marquee-content">
+          <marquee id="marqueeText" scrollamount="6">
+            🚨 ประกาศเลขอั้นประจำงวด: เลข 96 รับไม่เกิน 2,000 บาท | เลข 147 รับไม่เกิน 1,000 บาท | ระบบรับแทง "ไทยพลัส" เปิดรับแทงทุกประเภทเรียลไทม์
+          </marquee>
+        </div>
+      </div>
+
+    <!-- Global Native Mobile Navigation Bottom Sheet Drawer Modal -->
+    <div class="mobile-sheet-overlay" id="mobileSheetOverlay" id="btn-close-mobile-sheet">
+      <div class="mobile-sheet-container" id="mobile-sheet-content">
+        <div class="mobile-sheet-header">
+          <div class="mobile-sheet-handle"></div>
+          <h3 id="mobileSheetTitle">⚙️ เมนูตัวเลือก</h3>
+          <button class="mobile-sheet-close" id="btn-close-mobile-sheet" type="button" aria-label="ปิดเมนู">✕</button>
+        </div>
+        <div class="mobile-sheet-body" id="mobileSheetBody">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 1: แทงหวย (Betting Console) -->
+    <main class="tab-content active" id="tabBetting">
+      <!-- Multi-Lottery Selector Bar & Live Countdown Status -->
+      <div class="lottery-selector-bar">
+        <div class="lottery-pills-group" id="lotteryPillsContainer">
+          <!-- Populated by app.js -->
+        </div>
+        <div class="lottery-timer-status" id="lotteryTimerStatus">
+          <span class="timer-icon">⏳</span>
+          <span class="timer-label">ปิดรับแทงใน:</span>
+          <span class="timer-digits" id="liveCountdownDisplay">00:00:00</span>
+          <span class="lock-status-badge badge-open" id="lockStatusBadge">🟢 เปิดรับแทง</span>
+        </div>
+      </div>
+
+      <div class="betting-grid">
+        
+        <!-- Left Panel: Bet Slip List (โพยแทง) -->
+        <section class="panel slip-panel">
+          <div class="panel-header">
+            <h2>📋 รายการแทง (โพยปัจจุบัน)</h2>
+            <span class="badge-count" id="slipCountBadge">0 รายการ</span>
+          </div>
+
+          <div class="slip-list-container" id="slipListContainer">
+            <div class="empty-slip-placeholder">
+              <div class="placeholder-icon">📥</div>
+              <p>ยังไม่มีรายการแทงในโพยนี้</p>
+              <span class="subtext">กดเลือกประเภทหวย ป้อนเลข และจำนวนเงินด้านขวา</span>
+            </div>
+          </div>
+
+          <div class="slip-footer">
+            <div class="summary-row">
+              <span>รวมจำนวนเงินแทง:</span>
+              <strong id="slipTotalAmount">0.00 ฿</strong>
+            </div>
+            <div class="summary-row payout-row">
+              <span>ลุ้นเงินรางวัลสูงสุด:</span>
+              <strong id="slipTotalPotentialPayout">0.00 ฿</strong>
+            </div>
+            
+            <div class="customer-name-group" style="margin-top: 1rem; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
+              <input type="text" id="inputCustomerName" placeholder="👤 ชื่อเจ้าของโพย (บังคับ)" style="width: 100%; box-sizing: border-box; padding: 0.6rem 0.85rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--panel-bg); color: var(--text-main); font-size: 0.95rem;">
+              
+              <div class="payment-options" style="padding: 0.8rem; border-radius: 8px; border: 1px solid var(--panel-border);">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-dim);">การชำระเงิน:</label>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem;">
+                    <input type="radio" name="paymentMethod" value="cash" checked>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+                    <span>เงินสด</span>
+                  </label>
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem;">
+                    <input type="radio" name="paymentMethod" value="transfer">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    <span>เงินโอน</span>
+                  </label>
+                  <label style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem;">
+                    <input type="radio" name="paymentMethod" value="credit">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>ค้างชำระ</span>
+                  </label>
+                </div>
+                <div id="transferSlipContainer" style="display: none; margin-top: 0.8rem;">
+                  <label style="font-size: 0.85rem; color: var(--text-dim); display:block; margin-bottom: 0.3rem;">แนบสลิปโอนเงิน (ไม่บังคับ)</label>
+                  <input type="file" id="inputTransferSlip" accept="image/*" style="width: 100%; font-size: 0.85rem; color: var(--text-dim);">
+                </div>
+              </div>
+            </div>
+            <div class="action-buttons">
+              <button class="btn-secondary" id="btnClearSlip">🗑️ ลบทั้งหมด</button>
+              <button class="btn-primary" id="btnSubmitBet">✅ ยืนยันการแทง (ส่งโพย)</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Panel: Numpad & Bet Selector -->
+        <section class="panel keypad-panel">
+          <div class="panel-header">
+            <h2>🔢 เลือกประเภท (เลือกพร้อมกันได้) & ระบุตัวเลข</h2>
+            <div class="quick-info-pill" id="activeRateDisplay">อัตราจ่าย: 95 บาท/บาท</div>
+          </div>
+
+          <!-- Bet Types -->
+          <div class="bet-type-selector" id="betTypeContainer">
+            <button class="bet-type-btn active" data-type="2_digits_top" data-digits="2" data-payout-key="2_digits">2 ตัวบน</button>
+            <button class="bet-type-btn" data-type="3_digits_top" data-digits="3" data-payout-key="3_digits_top">3 ตัวบน</button>
+            <button class="bet-type-btn" data-type="4_digits" data-digits="4" data-payout-key="4_digits">4 ตัว</button>
+            <button class="bet-type-btn" data-type="2_digits_bottom" data-digits="2" data-payout-key="2_digits">2 ตัวล่าง</button>
+            <button class="bet-type-btn" data-type="3_digits_tod" data-digits="3" data-payout-key="3_digits_tod">3 ตัวโต๊ด</button>
+            <button class="bet-type-btn" data-type="running" data-digits="1" data-payout-key="running">เลขวิ่ง</button>
+          </div>
+
+          <!-- Amount Selection -->
+          <div class="amount-section">
+            <div class="section-label">💰 จำนวนเงินเดิมพัน (บาท)</div>
+            
+            <div class="chip-selector">
+              <button class="chip-btn" data-amount="5">+5</button>
+              <button class="chip-btn" data-amount="10">+10</button>
+              <button class="chip-btn" data-amount="20">+20</button>
+              <button class="chip-btn" data-amount="50">+50</button>
+              <button class="chip-btn active-chip" data-amount="100">+100</button>
+              <button class="chip-btn" data-amount="500">+500</button>
+              <button class="chip-btn" data-amount="1000">+1000</button>
+            </div>
+
+            <div class="amount-input-group">
+              <button class="btn-step" id="btnMinusAmount">-</button>
+              <input type="number" id="inputBetAmount" value="100" min="1" max="10000" step="1">
+              <button class="btn-step" id="btnPlusAmount">+</button>
+            </div>
+          </div>
+
+          <!-- Entry Mode Switcher Tabs -->
+          <div class="entry-mode-tabs">
+            <button class="entry-mode-btn active" id="btnModeNumpad">🔢 แป้นพิมพ์ (Numpad)</button>
+            <button class="entry-mode-btn" id="btnModeSmartImport">⚡ คีย์ด่วนด้วยข้อความ</button>
+          </div>
+
+          <!-- Number Keypad View -->
+          <div class="numpad-section" id="viewNumpad">
+            <div class="number-display-box">
+              <span class="display-label">ระบุตัวเลข:</span>
+              <span class="display-value" id="numberDisplay">_ _</span>
+            </div>
+
+            <div class="numpad-grid">
+              <button class="num-btn" data-num="1">1</button>
+              <button class="num-btn" data-num="2">2</button>
+              <button class="num-btn" data-num="3">3</button>
+              <button class="num-btn" data-num="4">4</button>
+              <button class="num-btn" data-num="5">5</button>
+              <button class="num-btn" data-num="6">6</button>
+              <button class="num-btn" data-num="7">7</button>
+              <button class="num-btn" data-num="8">8</button>
+              <button class="num-btn" data-num="9">9</button>
+              <button class="num-btn action-num-btn" id="btnNumClear">C</button>
+              <button class="num-btn" data-num="0">0</button>
+              <button class="num-btn action-num-btn" id="btnNumBack">⌫</button>
+            </div>
+
+            <!-- Main Action Buttons -->
+            <div class="add-item-actions">
+              <button class="btn-add-item" id="btnAddNumberItem">➕ เพิ่มลงโพย</button>
+              <button class="btn-auto-gen btn-six-reverse" id="btnSixReverse" title="สลับตำแหน่งเลข 3 หลักเป็น 6 ชุด">🔄 6 กลับ</button>
+              <button class="btn-auto-gen btn-nineteen-doors" id="btnNineteenDoors" title="กระจายเลข 1 หลักเป็น 19 ประตู">🚪 19 ประตู</button>
+            </div>
+          </div>
+
+          <!-- Smart Text Import View -->
+          <div class="smart-import-section" id="viewSmartImport" style="display: none;">
+            <div class="smart-import-box">
+              <div class="smart-import-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem;">
+                <label for="smartImportText" class="section-label" style="margin-bottom: 0;">📋 วางข้อความโพย หรือ สแกนรูปภาพ:</label>
+                <div class="scan-actions" style="display: flex; align-items: center; gap: 0.5rem;">
+                  <button type="button" class="btn-scan-ocr" id="btnScanSlipOcr" title="สแกนโพยกระดาษด้วยกล้องหรืออัปโหลดรูปภาพ">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>📷 สแกนโพยกระดาษ / อัปโหลดรูปภาพ</span>
+                  </button>
+                  <input type="file" id="inputScanSlipImage" accept="image/*" style="display: none;">
+                </div>
+              </div>
+
+              <!-- Confidence Rating Badge -->
+              <div class="ocr-confidence-pill" id="ocrConfidenceBadge" style="display: none;">
+                <span class="confidence-icon" id="ocrConfidenceIcon">🎯</span>
+                <span id="ocrConfidenceText">ความแม่นยำในการอ่านข้อความ: 0%</span>
+              </div>
+
+              <textarea id="smartImportText" rows="7" placeholder="วางข้อความที่นี่ เช่น:&#10;บน&#10;32 100&#10;23 100&#10;ล่าง&#10;23 50&#10;32 25&#10;&#10;หรือ 99 100*100"></textarea>
+              <div class="smart-import-help">
+                <span>💡 รองรับหัวข้อ <code>เต็ง</code> / <code>ตรง</code> / <code>โต๊ด</code> / <code>บน</code> / <code>ล่าง</code> และรูปแบบ <code>99 100*100</code></span>
+              </div>
+              <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                <button class="btn-primary btn-parse-text" id="btnProcessSmartImport" style="flex: 1;">⚡ ประมวลผลข้อความลงโพยทันที</button>
+                <button type="button" id="btnClearSmartImport" style="background: var(--bg-dark); color: var(--rose-accent); border: 1px solid var(--rose-accent); padding: 0.8rem 1rem; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap;">🗑️ เคลียร์ข้อความ</button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+    <!-- TAB: ประกาศเลขอั้น & เลขไม่รับ (Public Announcement Board) -->
+    <main class="tab-content" id="tabPublicRestrictions">
+      <div class="analytics-container">
+        
+        <div class="section-title-box">
+          <h2>📢 ประกาศเลขอั้น & เลขไม่รับ ประจำงวด</h2>
+          <p>ข้อมูลอัปเดตเรียลไทม์ โปรดตรวจสอบอัตราจ่ายและเลขอั้นก่อนส่งโพยทุกครั้ง</p>
+        </div>
+
+        <!-- Section 1: Blocked Numbers -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>🔴 เลขไม่รับแทง (ปิดรับประจำงวด)</h3>
+          </div>
+          <div id="publicBlockedGrid" class="restriction-grid-public">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Section 2: Reduced Payout Numbers -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>🟡 เลขอั้น (รับแทงได้ แต่อัตราจ่ายต่ำกว่าปกติ)</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ตัวเลข</th>
+                  <th>ประเภทที่อั้น</th>
+                  <th>อัตราจ่ายปกติ</th>
+                  <th>อัตราจ่ายอั้น (บาทละ)</th>
+                  <th>หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody id="publicReducedTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section 3: Max Quota Numbers -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3>🔵 เลขจำกัดยอดรับแทง (รับถึงเพดานโควต้า)</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ตัวเลข</th>
+                  <th>ลิมิตรับสูงสุด</th>
+                  <th>ยอดแทงแล้ว</th>
+                  <th>สัดส่วนโควต้า</th>
+                  <th>สถานะคงเหลือ</th>
+                </tr>
+              </thead>
+              <tbody id="publicMaxQuotaTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- TAB 2: สถิติ & สรุปรายรับ-รายจ่าย (Analytics) -->
+    <main class="tab-content" id="tabAnalytics">
+      <div class="analytics-container">
+        
+        <div class="section-title-box" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <h2>📊 สถิติการเงิน & เลขขายดีประจำงวด</h2>
+            <p>สรุปยอดรวมซื้อ-จ่าย ผลกำไรขาดทุน และจัดอันดับตัวเลขที่มีการแทงสูงสุด</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="if(window.openReportHub) window.openReportHub();" style="display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #10b981, #059669); font-size: 0.95rem; padding: 0.6rem 1.2rem; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            ศูนย์รวมรายงาน
+          </button>
+        </div>
+
+        <!-- Metric Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card card-sales">
+            <div class="card-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><line x1="12" y1="6" x2="12" y2="18"/></svg>
+            </div>
+            <div class="card-info">
+              <span class="metric-label">ยอดซื้อรวม (Total Sales)</span>
+              <h3 id="statTotalSales">0.00 ฿</h3>
+            </div>
+          </div>
+
+          <div class="metric-card card-payout">
+            <div class="card-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+            </div>
+            <div class="card-info">
+              <span class="metric-label">ยอดจ่ายรางวัลรวม (Risk Payout)</span>
+              <h3 id="statTotalPayout">0.00 ฿</h3>
+            </div>
+          </div>
+
+          <div class="metric-card card-profit" id="profitCard">
+            <div class="card-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div class="card-info">
+              <span class="metric-label">กำไร / ขาดทุน สุติภาพ</span>
+              <h3 id="statNetProfit">0.00 ฿</h3>
+            </div>
+          </div>
+
+          <div class="metric-card card-slips">
+            <div class="card-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/><line x1="13" y1="5" x2="13" y2="19"/></svg>
+            </div>
+            <div class="card-info">
+              <span class="metric-label">จำนวนโพยทั้งหมด</span>
+              <h3 id="statTotalSlipsCount">0 โพย</h3>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exposure Analysis Panel (ความเสี่ยงเมื่อเกิดรางวัล) -->
+        <div class="panel exposure-panel" style="margin-bottom: 1.5rem;">
+          <div class="panel-header">
+            <h3>💸 วิเคราะห์ภาระจ่ายสูงสุด (Exposure Risk Analysis)</h3>
+          </div>
+          <div class="exposure-summary-box" style="padding: 1rem; border-radius: var(--border-radius-md); margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <span style="font-size: 0.9rem; color: var(--text-muted);">กรณีเกิดผลรางวัลตรงกับเลขที่มีการแทงสูงสุด (Worst-Case Risk):</span>
+              <strong id="worstCasePayoutText" style="font-size: 1.2rem; color: var(--rose-accent);">0.00 ฿</strong>
+            </div>
+          </div>
+          <div id="exposureTopGrid" class="exposure-grid">
+            <!-- Top Risk Exposure Items Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Hot Numbers Table -->
+        <div class="panel hot-numbers-panel">
+          <div class="panel-header">
+            <h3>🔥 อันดับเลขขายดี & คำนวณภาระจ่ายรางวัล</h3>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>อันดับ</th>
+                  <th>ตัวเลข</th>
+                  <th>ประเภท</th>
+                  <th>คนแทง</th>
+                  <th>ยอดแทงรวม</th>
+                  <th>ถ้าถูกรางวัลต้องจ่าย</th>
+                  <th>สัดส่วนโควต้า</th>
+                  <th>จัดการเลขอั้น</th>
+                </tr>
+              </thead>
+              <tbody id="hotNumbersTableBody">
+                <tr>
+                  <td colspan="8" class="text-center py-4">ยังไม่มีข้อมูลรายการแทง</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+
+
+        <!-- Multi-Lottery Visual Analytics & Sales Distribution Chart Panel -->
+        <div class="panel" style="grid-column: 1 / -1; margin-top: 1rem;">
+          <div class="panel-header">
+            <h3>📈 แดชบอร์ดสรุปยอดขายเปรียบเทียบ 4 ประเภทหวย (Visual Sales Analytics)</h3>
+          </div>
+          <div id="visualSalesDistributionContainer" style="display: flex; flex-direction: column; gap: 1rem; padding: 0.5rem 0;">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+
+      </div>
+    </main>
+
+    <!-- SUB-TAB 3A: จัดการเลขอั้น & เลขปิดรับ (Quota Restrictions) -->
+    <main class="tab-content" id="tabQuotaRestrictions">
+      <div class="settings-grid">
+        <!-- Advanced Number Restrictions Panel (เลขอั้น / เลขปิดรับ / จำกัดยอด) -->
+        <section class="panel" style="grid-column: 1 / -1;">
+          <div class="panel-header">
+            <h2>🚫 ตั้งค่าจัดการเลขอั้น & เลขไม่รับประจำงวด</h2>
+          </div>
+
+          <form id="formAddRestriction" class="settings-form" style="display: flex; flex-direction: column; gap: 0.8rem; padding: 1rem 1.2rem; border-radius: var(--border-radius-md); border: 1px solid var(--panel-border); margin-bottom: 1.2rem; width: 100%; box-sizing: border-box;">
+            <!-- Row 1: Number, Action, and 4 Payout Inputs in 1 Single Line (No Overflow Grid) -->
+            <div style="display: grid; grid-template-columns: 125px 200px 1fr; gap: 0.6rem; align-items: flex-end; width: 100%; box-sizing: border-box;">
+              <div class="form-group" style="min-width: 0;">
+                <label for="inputRestrictionNum">ตัวเลขที่ต้องการ:</label>
+                <input type="text" id="inputRestrictionNum" placeholder="เช่น 96" required maxlength="4" style="font-weight: 700; font-size: 1rem; color: var(--primary-accent); text-align: center;">
+              </div>
+
+              <div class="form-group" style="min-width: 0;">
+                <label for="selectRestrictionAction">การดำเนินการ:</label>
+                <select id="selectRestrictionAction" style="background: var(--panel-bg); color: var(--text-main); border: 1px solid var(--panel-border); padding: 0.5rem 0.3rem; border-radius: var(--border-radius-sm); width: 100%; font-size: 0.86rem;">
+                  <option value="reduced">🟡 อั้น (ลดจ่าย)</option>
+                  <option value="blocked">🔴 ปิดรับแทง (ไม่รับเลย)</option>
+                  <option value="maxAmount">🔵 จำกัดยอดรับแทง</option>
+                </select>
+              </div>
+
+              <!-- 4 Reduced Rate Inputs in 1 Row with visible external labels -->
+              <div class="form-group" id="groupReducedRates" style="width: 100%; min-width: 0;">
+                <label style="margin-bottom: 0.2rem;">อัตราจ่ายอั้น (บาทละ):</label>
+                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; width: 100%;">
+                  <div style="display: flex; flex-direction: column; gap: 0.2rem; align-items: center;">
+                    <span style="font-size: 0.75rem; color: var(--primary-accent); font-weight: 700;">3บน</span>
+                    <input type="number" id="rateRed3Top" placeholder="เช่น 500" min="1" style="text-align: center; padding: 0.45rem 0.2rem; font-size: 0.88rem; width: 100%;">
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 0.2rem; align-items: center;">
+                    <span style="font-size: 0.75rem; color: var(--primary-accent); font-weight: 700;">3โต๊ด</span>
+                    <input type="number" id="rateRed3Tod" placeholder="เช่น 100" min="1" style="text-align: center; padding: 0.45rem 0.2rem; font-size: 0.88rem; width: 100%;">
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 0.2rem; align-items: center;">
+                    <span style="font-size: 0.75rem; color: var(--primary-accent); font-weight: 700;">2บน</span>
+                    <input type="number" id="rateRed2Top" placeholder="เช่น 70" min="1" style="text-align: center; padding: 0.45rem 0.2rem; font-size: 0.88rem; width: 100%;">
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 0.2rem; align-items: center;">
+                    <span style="font-size: 0.75rem; color: var(--primary-accent); font-weight: 700;">2ล่าง</span>
+                    <input type="number" id="rateRed2Bot" placeholder="เช่น 70" min="1" style="text-align: center; padding: 0.45rem 0.2rem; font-size: 0.88rem; width: 100%;">
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group" id="groupMaxLimit" style="display: none; width: 100%; min-width: 0;">
+                <label for="inputRestrictionMax">ยอดรับสูงสุด (บาท):</label>
+                <input type="number" id="inputRestrictionMax" placeholder="เช่น 2000" min="0">
+              </div>
+            </div>
+
+            <!-- Row 2: Standardized Note Input & Action Line -->
+            <div style="display: flex; flex-direction: column; gap: 0.4rem; width: 100%; box-sizing: border-box;">
+              <label for="inputRestrictionReason" style="margin: 0;">หมายเหตุ / เหตุผล (แสดงให้ลูกค้าเห็น):</label>
+              <input type="text" id="inputRestrictionReason" placeholder="เช่น เลขดังประจำงวด หรือ เลขเต็มแล้ว" style="width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem; border-radius: var(--border-radius-sm, 6px); border: 1px solid var(--panel-border); background: var(--panel-bg); color: var(--text-main); font-size: 0.92rem;">
+              
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.2rem;">
+                <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                  <div id="quickNotesPillsContainer" style="display: flex; gap: 0.4rem; flex-wrap: wrap;"></div>
+                  <button type="button" class="btn-secondary btn-sm" id="btnOpenManageQuickNotes" style="padding: 0.25rem 0.65rem; font-size: 0.78rem; border-radius: 50px;">⚙️ เพิ่ม/จัดการข้อความด่วน</button>
+                </div>
+
+                <button type="submit" class="btn-primary" style="padding: 0.5rem 1.4rem;">💾 บันทึกเลขอั้น/ปิดรับแทง</button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Restrictions Table -->
+          <div class="quota-list-box">
+            <h3>📋 รายการเลขอั้น & เลขไม่รับปัจจุบัน:</h3>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ตัวเลข</th>
+                    <th>สถานะการอั้น</th>
+                    <th>อัตราจ่ายอั้น</th>
+                    <th>โควต้ายอดรับ</th>
+                    <th>หมายเหตุ</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="restrictionTableBody">
+                  <!-- Restriction items populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- SUB-TAB 3B: อัตราจ่าย & เวลาปิดรับแทง (Payout Rates & Cut-off Settings) -->
+    <main class="tab-content" id="tabQuotaRatesCutoff">
+      <div class="settings-grid">
+        <!-- Admin Lottery Target Selector -->
+        <section class="panel" style="grid-column: 1 / -1; border: 1px solid var(--primary-accent); background: rgba(15, 23, 42, 0.6); padding: 1.2rem; border-radius: var(--border-radius-md);">
+          <div style="display: flex; flex-direction: column; gap: 0.8rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+              <h2 style="font-size: 1.15rem; color: var(--primary-accent); margin: 0;">🎯 เลือกประเภทหวยที่ต้องการตั้งค่า (คลิกเพื่อสลับ):</h2>
+              <span style="font-size: 0.82rem; color: var(--text-muted);">เลือกประเภทหวยด้านล่างเพื่อปรับอัตราจ่าย & เวลาปิดรับแทง</span>
+            </div>
+            <div class="lottery-pills-group" id="adminLotteryPillsContainer" style="display: flex; gap: 0.6rem; flex-wrap: wrap;"></div>
+          </div>
+        </section>
+
+        <!-- Payout Rates Management Panel -->
+        <section class="panel" id="panelPayoutRates" style="grid-column: 1 / -1;">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2>💰 ตั้งค่าอัตราจ่ายเงินรางวัล (บาทละ)</h2>
+            <span id="adminPayoutTargetBadge" class="role-pill admin-target-badge">🇹🇭 หวยรัฐบาลไทย</span>
+          </div>
+
+          <form id="formPayoutRates" class="settings-form" style="margin-top: 0.8rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.8rem;">
+              <div class="form-group">
+                <label for="rate2Digits">2 ตัว (บน-ล่าง):</label>
+                <input type="number" id="rate2Digits" value="95" min="1" step="0.5" required>
+              </div>
+              <div class="form-group">
+                <label for="rate3DigitsTop">3 ตัวบน:</label>
+                <input type="number" id="rate3DigitsTop" value="900" min="1" step="1" required>
+              </div>
+              <div class="form-group">
+                <label for="rate3DigitsTod">3 ตัวโต๊ด:</label>
+                <input type="number" id="rate3DigitsTod" value="140" min="1" step="1" required>
+              </div>
+              <div class="form-group">
+                <label for="rateRunning">เลขวิ่ง:</label>
+                <input type="number" id="rateRunning" value="4" min="1" step="0.1" required>
+              </div>
+              <div class="form-group">
+                <label for="rate4Digits">4 ตัว:</label>
+                <input type="number" id="rate4Digits" value="4500" min="1" step="10" required>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem;">
+              <button type="button" id="btnSavePayoutRates" class="btn-primary" style="padding: 0.45rem 1.4rem;">💾 บันทึกอัตราจ่าย</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Cut-Off Date & Time Settings Panel (Active Lottery Quick Edit) -->
+        <section class="panel" id="panelCutoffSettings" style="grid-column: 1 / -1;">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2>⏰ ตั้งค่าวันเวลาปิดรับแทง & ข้อมูลสลาก (เฉพาะงวดที่เลือก)</h2>
+            <span id="adminCutoffTargetBadge" class="role-pill admin-target-badge">🇹🇭 หวยรัฐบาลไทย</span>
+          </div>
+
+          <form id="formCutoffSettings" class="settings-form" style="margin-top: 0.8rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.8rem; align-items: end;">
+              <div class="form-group">
+                <label for="inputDrawTitle">ชื่อหวย / งวดสลาก:</label>
+                <input type="text" id="inputDrawTitle" value="🇹🇭 หวยรัฐบาลไทย">
+              </div>
+              <div class="form-group">
+                <label for="inputDrawDateText">วันที่ออกรางวัล:</label>
+                <input type="text" id="inputDrawDateText" placeholder="เลือกวันที่ออกรางวัล">
+              </div>
+              <div class="form-group">
+                <label for="inputCutoffTime">กำหนดวันเวลาปิดรับแทง:</label>
+                <input type="text" id="inputCutoffTime" placeholder="เลือกวันเวลา">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.2rem;">
+                <label class="modern-toggle">
+                  <input type="checkbox" id="switchSystemOpen" checked>
+                  <span class="toggle-slider"></span>
+                  <span class="toggle-label" id="switchSystemOpenLabel">🟢 เปิดรับแทงประจำงวดนี้</span>
+                </label>
+              </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 0.5rem;">
+              <button type="button" id="btnSaveCutoffSettings" class="btn-primary" style="padding: 0.45rem 1.4rem;" onclick="if(window.forceSaveCutoff) window.forceSaveCutoff();">💾 บันทึกเวลาปิดรับแทง</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Master List: All Lottery Types Table (Add / Edit / Toggle Open-Close) -->
+        <section class="panel" style="grid-column: 1 / -1;">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2>📋 รายการประเภทหวยทั้งหมดในระบบ (เปิด/ปิด & จัดการรายหวย)</h2>
+            <button type="button" id="btnAddLottery" class="btn-primary" style="padding: 0.45rem 1.2rem; font-size: 0.88rem;">➕ เพิ่มประเภทหวยใหม่</button>
+          </div>
+          <div class="table-responsive" style="margin-top: 0.8rem;">
+            <table class="data-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th style="width: 60px; text-align: center;">ไอคอน</th>
+                  <th>ชื่อประเภทหวย / รหัส</th>
+                  <th>หมวดหมู่</th>
+                  <th>วันเวลาปิดรับแทง</th>
+                  <th>วันที่ออกผล</th>
+                  <th>สถานะรับแทง</th>
+                  <th style="width: 110px; text-align: center;">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="lotterySettingsTableBody">
+                <!-- Dynamically populated via window.renderLotterySettings() -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Lotto Type Enable/Disable Management Panel -->
+        <section class="panel" style="grid-column: 1 / -1;">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2>⚙️ เปิด/ปิด รับแทงตามประเภทหวย</h2>
+            <button type="submit" form="formLottoStatus" class="btn-primary" style="padding: 0.45rem 1.2rem; font-size: 0.88rem;">💾 บันทึกสถานะเปิด/ปิดรับแทง</button>
+          </div>
+
+          <form id="formLottoStatus" class="settings-form" style="margin-top: 0.5rem;">
+            <div class="lotto-toggle-grid" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem;">
+              <label class="toggle-card">
+                <span>2 ตัวบน</span>
+                <input type="checkbox" id="toggle_2_digits_top" checked>
+              </label>
+              <label class="toggle-card">
+                <span>2 ตัวล่าง</span>
+                <input type="checkbox" id="toggle_2_digits_bottom" checked>
+              </label>
+              <label class="toggle-card">
+                <span>3 ตัวบน</span>
+                <input type="checkbox" id="toggle_3_digits_top" checked>
+              </label>
+              <label class="toggle-card">
+                <span>3 ตัวโต๊ด</span>
+                <input type="checkbox" id="toggle_3_digits_tod" checked>
+              </label>
+              <label class="toggle-card">
+                <span>เลขวิ่ง</span>
+                <input type="checkbox" id="toggle_running" checked>
+              </label>
+              <label class="toggle-card">
+                <span>4 ตัว</span>
+                <input type="checkbox" id="toggle_4_digits" checked>
+              </label>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <!-- SUB-TAB 3C: ตั้งค่าลิมิตอั้นอัตโนมัติ (Auto-Limit Safeguard) -->
+    <main class="tab-content" id="tabQuotaAutoLimit">
+      <div class="settings-grid">
+        <section class="panel" style="grid-column: 1 / -1;">
+          <div class="panel-header">
+            <h2>🔒 ตั้งค่าระบบลิมิตความเสี่ยงอัตโนมัติ (Auto-Limit Safeguard)</h2>
+          </div>
+          <form id="formAutoLimitSettings" class="settings-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem;">
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" id="chkAutoLimitEnabled" checked style="width: 18px; height: 18px;">
+                <strong>เปิดใช้งานระบบลิมิตความเสี่ยงอัตโนมัติ (Auto-Limit System)</strong>
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="inputWarningPercent">เกณฑ์แจ้งเตือนแอดมิน (% ของลิมิต):</label>
+              <input type="number" id="inputWarningPercent" value="70" min="10" max="100">
+            </div>
+
+            <div class="form-group">
+              <label for="inputDefaultNumberLimit">ลิมิตรับสูงสุดต่อเลข/ประเภท (บาท):</label>
+              <input type="number" id="inputDefaultNumberLimit" value="5000" min="100" step="500">
+            </div>
+
+            <div style="grid-column: 1 / -1; display: flex; justify-content: flex-end;">
+              <button type="submit" class="btn-secondary">💾 บันทึกตั้งค่าลิมิตอัตโนมัติ</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 4: ประวัติโพย & ตรวจรางวัล (Slips & Draw Settlement) -->
+    <main class="tab-content" id="tabSlipHistory">
+      <div class="history-container">
+        
+        <!-- Draw Settlement Panel -->
+        <div class="panel simulator-panel" style="border: 1px solid var(--primary-accent);">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2>🏆 ผลการออกรางวัล & ตรวจรางวัลอัตโนมัติ (Auto Draw Settlement)</h2>
+            <span id="settlementLotteryBadge" class="role-pill admin-target-badge badge-theme-thai">🇹🇭 หวยรัฐบาลไทย</span>
+          </div>
+          <div class="simulator-body">
+            <form id="formDrawSettlement" class="form-inline" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+              <div class="form-group">
+                <label for="selectSettlementLottery">ประเภทหวย / งวดงาน:</label>
+                <select id="selectSettlementLottery" style="min-width: 170px; font-weight: 700; padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid var(--primary-accent); background: var(--bg-card); color: var(--text-main); font-size: 0.95rem;">
+                  <!-- Dynamically populated from db.getLotteries() -->
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="simResult1stPrize">รางวัลที่ 1 (6 หลัก):</label>
+                <input type="text" id="simResult1stPrize" placeholder="เช่น 490222" maxlength="6" required style="width: 140px; font-weight: 700; text-align: center; font-size: 1.1rem; color: var(--primary-accent);">
+              </div>
+              <div class="form-group">
+                <label>3 ตัวบน/โต๊ด:</label>
+                <input type="text" id="autoExt3TopInput" placeholder="-" readonly style="width: 90px; font-weight: 700; text-align: center; font-size: 1.1rem; color: #a1a1aa; background: rgba(0,0,0,0.2); border: 1px dashed var(--panel-border); cursor: not-allowed;">
+              </div>
+              <div class="form-group">
+                <label>2 ตัวบน:</label>
+                <input type="text" id="autoExt2TopInput" placeholder="-" readonly style="width: 80px; font-weight: 700; text-align: center; font-size: 1.1rem; color: #a1a1aa; background: rgba(0,0,0,0.2); border: 1px dashed var(--panel-border); cursor: not-allowed;">
+              </div>
+              <div class="form-group">
+                <label for="simResult2Bot">2 ตัวล่าง:</label>
+                <input type="text" id="simResult2Bot" placeholder="เช่น 85" maxlength="2" required style="width: 100px; font-weight: 700; text-align: center; font-size: 1.1rem; color: var(--emerald-accent);">
+              </div>
+              <div class="form-group">
+                <label>4 ตัวบน:</label>
+                <input type="text" id="simResult4Top" placeholder="-" readonly style="width: 90px; font-weight: 700; text-align: center; font-size: 1.1rem; color: #a1a1aa; background: rgba(0,0,0,0.2); border: 1px dashed var(--panel-border); cursor: not-allowed;">
+              </div>
+              <button type="submit" class="btn-primary" id="btnCalculateWinners" style="background: linear-gradient(135deg, #059669, #10b981); font-weight: 700; padding: 0.6rem 1.25rem; font-size: 0.95rem;">📢 ประกาศผลรางวัลประจำงวด</button>
+            </form>
+
+            <!-- Settlement P&L Summary Banner -->
+            <div id="settlementSummaryBanner" style="display: none; margin-top: 1.25rem; padding: 1rem; border-radius: var(--border-radius-md); background: rgba(15, 23, 42, 0.8); border: 1px solid var(--panel-border);">
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; text-align: center;">
+                <div style="background: rgba(255,255,255,0.05); padding: 0.6rem; border-radius: 8px;">
+                  <span style="font-size: 0.8rem; color: var(--text-muted);">ยอดขายรวม</span>
+                  <div id="sumTotalSales" style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">0.00 ฿</div>
+                </div>
+                <div style="background: rgba(239, 68, 68, 0.1); padding: 0.6rem; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3);">
+                  <span style="font-size: 0.8rem; color: #fca5a5;">ยอดจ่ายรางวัลรวม</span>
+                  <div id="sumTotalPayout" style="font-size: 1.25rem; font-weight: 700; color: #ef4444;">0.00 ฿</div>
+                </div>
+                <div style="background: rgba(16, 185, 129, 0.1); padding: 0.6rem; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                  <span style="font-size: 0.8rem; color: #6ee7b7;">กำไร / ขาดทุนสุทธิ</span>
+                  <div id="sumNetProfit" style="font-size: 1.25rem; font-weight: 700; color: #10b981;">0.00 ฿</div>
+                </div>
+                <div style="background: rgba(245, 158, 11, 0.1); padding: 0.6rem; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.3);">
+                  <span style="font-size: 0.8rem; color: #fcd34d;">จำนวนโพยที่ถูกรางวัล</span>
+                  <div id="sumWinnersCount" style="font-size: 1.25rem; font-weight: 700; color: #f59e0b;">0 โพย</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- History Slips Table -->
+        <div class="panel">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <h2>📜 ประวัติโพยแทงทั้งหมด</h2>
+            <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn-secondary" id="btnExportCSV" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; padding: 0.45rem 0.9rem;">
+                📥 CSV
+              </button>
+              <button type="button" class="btn-primary" id="btnExportExcel" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; padding: 0.45rem 0.9rem; background: linear-gradient(135deg, #10b981, #059669);">
+                📥 Excel
+              </button>
+              <button type="button" class="btn-danger" id="btnExportPDF" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; padding: 0.45rem 0.9rem; background: linear-gradient(135deg, #ef4444, #b91c1c);">
+                📄 PDF
+              </button>
+              <div style="min-width: 220px; position: relative;">
+                <input type="text" id="inputSearchSlipHistory" placeholder="🔍 ค้นหารหัสโพย หรือชื่อลูกค้า..." style="width: 100%; padding: 0.45rem 0.8rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main); font-size: 0.9rem;">
+              </div>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>รหัสโพย</th>
+                  <th>ชื่อลูกค้า</th>
+                  <th>วันที่ / เวลา</th>
+                  <th>จำนวนรายการ</th>
+                  <th>ยอดเงินแทงรวม</th>
+                  <th>การชำระเงิน</th>
+                  <th>ผลรางวัล</th>
+                  <th>ยอดรางวัลที่ได้</th>
+                  <th>การจัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="slipsHistoryTableBody">
+                <!-- History slips populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- TAB 5: แฟ้มประวัติงวดเก่า (Archived Draws Viewer) -->
+    <main class="tab-content" id="tabArchivedDraws">
+      <div class="history-container">
+
+        <!-- Draw Archiving Panel -->
+        <section class="panel" style="margin-bottom: 1.2rem; border: 1px solid rgba(245, 158, 11, 0.4);">
+          <div class="panel-header">
+            <h2>📦 ปิดงวด & จัดเก็บประวัติงวดเก่า (Archive Draw)</h2>
+          </div>
+          <div style="padding: 1.2rem;">
+            <p class="section-desc-text" style="color: var(--text-muted); margin-bottom: 1rem;">
+              เมื่อจบการออกรางวัลแต่ละงวด สามารถกดปุ่มนี้เพื่อย้ายโพยทั้งหมดในงวดปัจจุบันไปเก็บไว้ใน <strong>"แฟ้มประวัติงวดเก่า"</strong> และเคลียร์ระบบเพื่อเปิดรับแทงงวดถัดไป
+            </p>
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+              <input type="text" id="inputArchiveNotes" placeholder="หมายเหตุงวด (เช่น งวดวันที่ 1 ส.ค. 69 จ่ายเรียบร้อย)" style="flex: 1; min-width: 280px; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+              <button class="btn-secondary" id="btnArchiveDraw" style="padding: 0.65rem 1.2rem; font-weight: 600; background: var(--amber-accent); color: #000;">📦 จบงวด & ย้ายเข้าแฟ้มประวัติ</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Backup & Restore Data Panel -->
+        <section class="panel" style="margin-bottom: 1.2rem; border: 1px solid rgba(6, 182, 212, 0.4);">
+          <div class="panel-header">
+            <h2>💾 สำรองข้อมูล & ฟื้นฟูระบบ (JSON Backup & Restore)</h2>
+          </div>
+          <div style="padding: 1.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
+            <div style="border-right: 1px solid var(--panel-border); padding-right: 1rem;">
+              <h3 style="margin-bottom: 0.5rem; color: var(--emerald-accent);">📥 ส่งออกไฟล์สำรอง (Export)</h3>
+              <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1rem;">ดาวน์โหลดไฟล์ข้อมูลทั้งหมดในระบบ (.json) ไว้บนคอมพิวเตอร์ของคุณเพื่อความปลอดภัย 100%</p>
+              <button class="btn-primary" id="btnExportBackup" style="width: 100%;">📥 ดาวน์โหลดไฟล์สำรอง (.json)</button>
+            </div>
+            <div>
+              <h3 style="margin-bottom: 0.5rem; color: var(--rose-accent);">📤 นำเข้าไฟล์สำรอง (Import)</h3>
+              <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 0.5rem;">เลือกไฟล์สำรอง (.json) เพื่อฟื้นฟูข้อมูลย้อนกลับเข้าสู่ระบบ</p>
+              <input type="file" id="inputImportBackup" accept=".json" style="width: 100%; font-size: 0.85rem; margin-bottom: 0.8rem;">
+              <button class="btn-secondary" id="btnImportBackup" style="width: 100%;">📤 นำเข้าไฟล์คืนค่าระบบ</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="panel">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <h2>📦 แฟ้มประวัติงวดเก่าที่จัดเก็บแล้ว</h2>
+            <div style="min-width: 260px;">
+              <input type="text" id="inputSearchArchives" placeholder="🔍 ค้นหางวด หรือประเภทหวย..." style="width: 100%; padding: 0.5rem 0.8rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main); font-size: 0.9rem;">
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>รหัสงวด</th>
+                  <th>ประเภทหวย</th>
+                  <th>วันที่งวดสลาก</th>
+                  <th>เวลาที่จัดเก็บ</th>
+                  <th>จำนวนโพย</th>
+                  <th>ยอดเงินแทงรวม</th>
+                  <th>ยอดเงินจ่ายรางวัล</th>
+                  <th>กำไร / ขาดทุน</th>
+                  <th>หมายเหตุ</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="archivedDrawsTableBody">
+                <!-- Archived draws populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 7: ระบบออกตัว (Hedging System) -->
+    <main class="tab-content" id="tabHedge">
+      <div class="history-container">
+        
+        <div class="section-title-box" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <h2>🛡️ จัดการการออกตัว (Hedging)</h2>
+            <p>บันทึกโพยที่ส่งออกให้เจ้าอื่นเพื่อลดความเสี่ยง และดูประวัติการส่งออกตัว</p>
+          </div>
+          <button type="button" class="btn-primary" onclick="if(window.openHedgeModal) window.openHedgeModal();" style="display: inline-flex; align-items: center; gap: 0.5rem; background: linear-gradient(135deg, #10b981, #059669); font-size: 0.95rem; padding: 0.6rem 1.2rem; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            บันทึกการออกตัวใหม่
+          </button>
+        </div>
+
+        <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 1.5rem;">
+          <div class="metric-card">
+            <div class="metric-icon" style="background: rgba(14, 165, 233, 0.15); color: var(--sky-accent);">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            </div>
+            <div class="metric-data">
+              <h3>ยอดเงินส่งออกตัวรวม</h3>
+              <p id="totalHedgeAmountDisplay" style="color: var(--sky-accent);">0 ฿</p>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--emerald-accent);">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+            </div>
+            <div class="metric-data">
+              <h3>รางวัลที่ได้จากการออกตัว</h3>
+              <p id="totalHedgeWinDisplay" style="color: var(--emerald-accent);">0 ฿</p>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--amber-accent);">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+            <div class="metric-data">
+              <h3>ค่าคอมที่ได้จากเจ้ามือ</h3>
+              <p id="totalHedgeCommissionDisplay" style="color: var(--amber-accent);">0 ฿</p>
+            </div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-icon" style="background: rgba(139, 92, 246, 0.15); color: var(--purple-accent);">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg>
+            </div>
+            <div class="metric-data">
+              <h3>ยอดซื้อหักยอดออกตัว</h3>
+              <p id="netBuyAfterHedgeDisplay" style="color: var(--purple-accent);">0 ฿</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>📝 ประวัติการส่งออกตัวประจำงวด</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table" id="hedgeTable">
+              <thead>
+                <tr>
+                  <th>รหัส</th>
+                  <th>เวลา</th>
+                  <th>เจ้ามือที่รับแทง</th>
+                  <th>ประเภท</th>
+                  <th>ตัวเลข</th>
+                  <th>ยอดแทง(฿)</th>
+                  <th>อัตราจ่าย</th>
+                  <th>ค่าคอม</th>
+                  <th>สถานะ</th>
+                  <th>เงินรางวัล</th>
+                  <th>จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="hedgeTableBody">
+                <!-- Data populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+    <!-- TAB 6: จัดการสายงาน MLM ตัวแทน & ค่าคอมมิชชั่น (MLM Hierarchy & Commission Ledger) -->
+    <main class="tab-content" id="tabAgentManagement">
+      <div class="history-container">
+        
+        <!-- MLM System Header & View Switcher Bar -->
+        <div class="panel" style="border: 1px solid var(--indigo-accent); margin-bottom: 1.2rem;">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div>
+              <h2 style="display: flex; align-items: center; gap: 0.5rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>จัดการสายงาน MLM (Multi-Tier Agent Hierarchy & Override Commission)</span>
+              </h2>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                ระบบคำนวณส่วนต่างค่าคอมมิชชั่น (Override Margin) แบบหลายระดับชั้น ไม่จำกัดความลึก
+              </p>
+            </div>
+
+            <!-- Mode Selector Pills (Visual Tree vs Table View) -->
+            <div style="display: flex; gap: 0.4rem; background: rgba(0,0,0,0.3); padding: 0.3rem; border-radius: 50px; border: 1px solid var(--panel-border);">
+              <button type="button" class="btn-sm active" id="btnViewTreeMode" style="display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1.1rem; border-radius: 50px; font-weight: 600; font-size: 0.85rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19v-7"/><path d="M18 19v-4"/><path d="M6 19v-2"/><circle cx="12" cy="7" r="4"/><circle cx="18" cy="11" r="3"/><circle cx="6" cy="13" r="2.5"/></svg>
+                <span>ผังโครงสร้างสายงาน (Tree)</span>
+              </button>
+              <button type="button" class="btn-sm" id="btnViewTableMode" style="display: flex; align-items: center; gap: 0.4rem; padding: 0.4rem 1.1rem; border-radius: 50px; font-weight: 600; font-size: 0.85rem; background: transparent; color: var(--text-muted); border: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+                <span>ตารางบัญชีสรุปคอม (Table)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Form to Add New Sub-Agent with Parent Dropdown -->
+          <form id="formAddAgentMain" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) 160px; gap: 0.6rem; align-items: end; padding: 1rem; background: rgba(15, 23, 42, 0.5); border-radius: var(--border-radius-md); margin-top: 0.8rem; border: 1px solid var(--panel-border);">
+            <input type="hidden" id="editAgentIdMain" value="">
+            <div class="form-group" style="margin:0;">
+              <label for="selectAgentParentMain" style="font-size: 0.78rem;">แม่ทีม / สายงานบนสุด (Upline):</label>
+              <select id="selectAgentParentMain" style="padding: 0.45rem 0.5rem; font-size: 0.86rem; background: var(--panel-bg); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px; width: 100%;">
+                <option value="">👑 สายตรงเจ้ามือ (Root / Level 1)</option>
+                <!-- Populated via JS -->
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="inputAgentNameMain" style="font-size: 0.78rem;">ชื่อสายงาน / ชื่อตัวแทน:</label>
+              <input type="text" id="inputAgentNameMain" placeholder="เช่น สาย A2 (นาย ก)" required style="padding: 0.45rem 0.6rem; font-size: 0.86rem;">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="inputAgentUsernameMain" style="font-size: 0.78rem;">Username ล็อกอิน:</label>
+              <input type="text" id="inputAgentUsernameMain" placeholder="เช่น agent_a2" required style="padding: 0.45rem 0.6rem; font-size: 0.86rem;">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="inputAgentPinMain" style="font-size: 0.78rem;">PIN (4 หลัก):</label>
+              <input type="password" id="inputAgentPinMain" placeholder="1234" required maxlength="4" style="padding: 0.45rem 0.6rem; font-size: 0.86rem;">
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label for="inputAgentCommMain" style="font-size: 0.78rem;">ค่าคอมมิชชั่น (%):</label>
+              <input type="number" id="inputAgentCommMain" placeholder="เช่น 15" min="0" max="50" step="0.5" required style="padding: 0.45rem 0.6rem; font-size: 0.86rem;">
+            </div>
+            <button type="submit" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.5rem 0.9rem; font-size: 0.88rem; height: 38px;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>เพิ่มสมาชิกสายงาน</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- 🌳 VIEW MODE 1: VISUAL MLM NETWORK TREE -->
+        <div id="mlmTreeContainer" class="mlm-view-section">
+          <!-- MLM Tree KPI Overview Bar -->
+          <div class="metrics-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 1.2rem;">
+            <div class="metric-card">
+              <div class="card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div class="card-info">
+                <span class="metric-label">จำนวนสายงานทั้งหมด</span>
+                <h3 id="mlmTotalAgentsCount">0 สาย</h3>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><line x1="12" y1="6" x2="12" y2="18"/></svg>
+              </div>
+              <div class="card-info">
+                <span class="metric-label">ยอดขายเครือข่ายรวม (Volume)</span>
+                <h3 id="mlmTotalNetworkSales">0.00 ฿</h3>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+              </div>
+              <div class="card-info">
+                <span class="metric-label">จ่ายค่าคอมมิชชั่นรวม</span>
+                <h3 id="mlmTotalCommPaid">0.00 ฿</h3>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <div class="card-info">
+                <span class="metric-label">ยอดจ่ายส่วนต่าง (Override)</span>
+                <h3 id="mlmTotalOverridePaid" style="color: var(--amber-accent);">0.00 ฿</h3>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tree Visual Canvas Wrapper -->
+          <div class="panel" style="padding: 1.5rem; overflow-x: auto; background: rgba(10, 15, 30, 0.6); border-radius: var(--border-radius-lg);">
+            <div class="tree-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 0.8rem;">
+              <span style="font-size: 0.9rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.4rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14A6 6 0 0 0 18 9 6 6 0 0 0 6 9a6 6 0 0 0 2.91 5z"/></svg>
+                <span>สามารถกดที่การ์ดเพื่อขยาย/ยุบดูสายงานย่อยได้</span>
+              </span>
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <input type="text" id="inputSearchMLMTree" placeholder="🔍 ค้นหาชื่อสายงาน..." style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border-radius: 20px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main); width: 200px;">
+                <button type="button" class="btn-secondary btn-sm" id="btnExpandAllTree" id="btnExpandAllTreeProxy" style="display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>ขยายทั้งหมด</span>
+                </button>
+                <button type="button" class="btn-secondary btn-sm" id="btnCollapseAllTree" id="btnCollapseAllTreeProxy" style="display: inline-flex; align-items: center; gap: 0.3rem; cursor: pointer;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>ยุบทั้งหมด</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic Network Tree Root Container -->
+            <div id="mlmTreeRoot" class="mlm-tree-wrapper">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 📊 VIEW MODE 2: DETAILED MLM LEDGER TABLE -->
+        <div id="mlmTableContainer" class="mlm-view-section" style="display: none;">
+          <div class="panel">
+            <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;">
+              <h2>📊 ตารางสรุปบัญชีสายงาน & ค่าคอมส่วนต่าง (MLM Settlement Ledger)</h2>
+              <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                <span style="font-size: 0.85rem; color: var(--emerald-accent); font-weight: 600; margin-right: 1rem;">* คำนวณส่วนต่างอัตโนมัติตามระดับชั้น</span>
+                <button type="button" class="btn-primary" id="btnExportExcelAgent" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; padding: 0.45rem 0.9rem; background: linear-gradient(135deg, #10b981, #059669);">
+                  📥 Excel
+                </button>
+                <button type="button" class="btn-danger" id="btnExportPDFAgent" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; padding: 0.45rem 0.9rem; background: linear-gradient(135deg, #ef4444, #b91c1c);">
+                  📄 PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ระดับ & ชื่อสายงาน</th>
+                    <th>สายบน (Upline)</th>
+                    <th>คอมส่วนตัว %</th>
+                    <th>ยอดขายส่วนตัว</th>
+                    <th>ยอดขายทั้งสาย (Subtree)</th>
+                    <th>คอมส่วนตัว (฿)</th>
+                    <th>กำไรส่วนต่าง (Override ฿)</th>
+                    <th>รวมรายได้คอม (฿)</th>
+                    <th>ยอดต้องส่งสุทธิ</th>
+                    <th>ยอดถูกรางวัล(฿)</th>
+                    <th>กำไร/ขาดทุน(฿)</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="agentLedgerTableBodyMain">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- Customer Credit Ledger Panel (Option 1) -->
+        <div class="panel" style="border: 1px solid var(--rose-accent); margin-top: 1rem;">
+          <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.8rem;">
+            <h2>💳 บัญชีลูกหนี้ & ติดตามยอดค้างชำระ (Customer Credit Ledger)</h2>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+              <span style="font-size: 0.9rem; color: var(--text-dim);">รวมยอดค้างชำระสุทธิ:</span>
+              <strong id="debtorTotalOutstanding" style="font-size: 1.25rem; color: var(--rose-accent);">0.00 ฿</strong>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ชื่อลูกค้า</th>
+                  <th>โพยค้างชำระ</th>
+                  <th>ยอดแทงค้างชำระ</th>
+                  <th>ยอดรางวัลที่ชนะ (หักลบ)</th>
+                  <th>ยอดคงค้างสุทธิ</th>
+                  <th>การชำระเงิน</th>
+                </tr>
+              </thead>
+              <tbody id="debtorLedgerTableBody">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Emergency Data Purge Confirmation Modal -->
+  <div class="modal-overlay" id="modalPanicPurge">
+    <div class="modal-box modal-danger">
+      <div class="modal-header">
+        <span class="warning-icon">🚨</span>
+        <h3>ยืนยันการลบข้อมูลทั้งหมดแบบเกลี้ยง (Panic Wipe)</h3>
+      </div>
+      <div class="modal-body">
+        <p class="text-danger-bold">⚠️ คำเตือนขั้นสูง:</p>
+        <p>การกดลบข้อมูลจะทำการล้างประวัติโพยทั้งหมด, ยอดเงินเครดิต, การตั้งค่าโควต้า, และข้อมูลในเครื่องนี้อย่าง **สมบูรณ์ 100%** โดยไม่สามารถกู้คืนกลับมาได้อีก!</p>
+        <div class="pin-confirm-box">
+          <label for="inputPanicPin">ป้อนรหัสยืนยัน (พิมพ์ <strong>9999</strong> เพื่อยืนยัน):</label>
+          <input type="text" id="inputPanicPin" placeholder="9999" maxlength="4">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnCancelPurge">ยกเลิก</button>
+        <button class="btn-danger" id="btnConfirmPurge">🚨 ลบข้อมูลทั้งหมดทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Deposit Modal -->
+  <div class="modal-overlay" id="modalDeposit">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💰 เติมเงินเครดิต (ระบบจำลอง)</h3>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="inputDepositAmount">จำนวนเงินที่ต้องการเติม (บาท):</label>
+          <input type="number" id="inputDepositAmount" value="5000" min="100" step="100">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnCancelDeposit">ยกเลิก</button>
+        <button class="btn-primary" id="btnConfirmDeposit">✅ ยืนยันการเติมเงิน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Login PIN Modal -->
+  <div class="modal-overlay" id="modalAdminLogin">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="warning-icon">🔐</span>
+        <h3>ยืนยันรหัสผ่านแอดมิน (Admin Login)</h3>
+      </div>
+      <div class="modal-body">
+        <p>กรุณาป้อนรหัส PIN เพื่อยกระดับสิทธิ์เข้าใช้งานโหมดแอดมิน (สถิติการเงิน, บริหารโควต้า, ลบข้อมูล)</p>
+        <div class="pin-confirm-box">
+          <label for="inputAdminPin">รหัส PIN แอดมิน (ค่าเริ่มต้น <strong>8888</strong>):</label>
+          <input type="password" id="inputAdminPin" placeholder="8888" maxlength="6">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnCancelAdminLogin">ยกเลิก</button>
+        <button class="btn-primary" id="btnConfirmAdminLogin">🔓 เข้าสู่ระบบแอดมิน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slip Receipt Modal (Feature 3) -->
+  <div class="modal-overlay" id="modalSlipReceipt">
+    <div class="modal-box modal-receipt-box">
+      <button type="button" class="btn-close-modal-top" id="btnCloseSlipReceiptTop" title="ปิดหน้าต่าง (Close)" aria-label="ปิดหน้าต่าง">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <!-- Printable Thermal Receipt Container -->
+      <div class="slip-receipt-card" id="printableSlipCard">
+        <!-- Red Rubber Stamp for Paid Out Prize -->
+        <div id="receiptPayoutStamp" class="slip-payout-stamp" style="display: none;">
+          <div class="stamp-title">🔴 จ่ายเงินรางวัลแล้ว</div>
+          <div class="stamp-detail" id="stampMethodText">ชำระด้วย: เงินโอน</div>
+          <div class="stamp-detail" id="stampTimeText">เวลา: -</div>
+        </div>
+
+        <!-- Anti-Forgery Watermark -->
+        <div class="slip-watermark" id="slipWatermark"></div>
+
+        <div class="receipt-header">
+          <div class="receipt-brand">THAI+</div>
+          <h2>ใบโพยสลากแทงหวย - ไทยพลัส</h2>
+          <span class="receipt-sub">ระบบรับแทงและจัดการสลากออนไลน์</span>
+          <div class="receipt-divider">---------------------------------</div>
+        </div>
+
+        <div class="receipt-meta">
+          <div class="meta-row" style="font-size: 1.1rem; color: var(--primary-accent); margin-bottom: 0.5rem; justify-content: center;"><strong id="receiptLotteryName">หวย...</strong></div>
+          <div class="meta-row"><span>รหัสโพย:</span> <strong id="receiptSlipId">TP123456</strong></div>
+          <div class="meta-row"><span>งวดวันที่:</span> <span id="receiptDrawDate">1 สิงหาคม 2569</span></div>
+          <div class="meta-row"><span>ชื่อลูกค้า:</span> <strong id="receiptCustomerName">-</strong></div>
+          <div class="meta-row"><span>สายงาน:</span> <strong id="receiptAgentName">-</strong></div>
+          <div class="meta-row"><span>วันที่แทง:</span> <span id="receiptTimestamp">29/07/2026 23:00</span></div>
+          <div class="meta-row"><span>การชำระเงิน:</span> <strong id="receiptPaymentStatus">-</strong></div>
+          <div class="receipt-divider">---------------------------------</div>
+        </div>
+
+        <div class="receipt-items-table">
+          <table class="receipt-table">
+            <thead>
+              <tr>
+                <th>ประเภท</th>
+                <th>ตัวเลข</th>
+                <th>ยอดแทง</th>
+                <th>ลุ้นรางวัล</th>
+              </tr>
+            </thead>
+            <tbody id="receiptItemsBody">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+          <div class="receipt-divider">---------------------------------</div>
+        </div>
+
+        <div class="receipt-summary">
+          <div class="summary-line"><span>จำนวนรายการ:</span> <span id="receiptItemsCount">0 รายการ</span></div>
+          <div class="summary-line highlight-line"><span>รวมยอดเงินแทง:</span> <strong id="receiptTotalAmount">0.00 ฿</strong></div>
+          <div class="summary-line"><span id="receiptTotalPayoutLabel">ลุ้นเงินรางวัลสูงสุด:</span> <strong id="receiptTotalPayout" class="text-emerald">0.00 ฿</strong></div>
+          <div class="receipt-divider">---------------------------------</div>
+        </div>
+
+        <div class="receipt-footer">
+          <div class="qr-mockup" style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 0.5rem;">
+            <div id="receiptQrCodeImg" style="width: 100px; height: 100px; margin-bottom: 0.2rem; display: flex; justify-content: center; align-items: center;"></div>
+            <span style="font-size: 0.65rem; color: #555;">VERIFIED BY THAI+ SYSTEM</span>
+          </div>
+          <p class="receipt-note">ขอบคุณที่ใช้บริการ "ไทยพลัส" / กรุณาเก็บสลิปเพื่อตรวจรางวัล</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons (Print, Save PNG, Share) -->
+      <div class="modal-footer receipt-actions" style="flex-wrap: wrap;">
+        <button class="btn-secondary" id="btnCloseSlipReceipt">ปิดหน้าต่าง</button>
+        <button class="btn-secondary" id="btnDownloadSlipPNG">🖼️ รูปภาพ PNG</button>
+        <button class="btn-primary" id="btnShareSlip" style="background-color: #06c755; border-color: #06c755; color: white;">📤 แชร์ (Share)</button>
+        <button class="btn-primary" id="btnPrintSlipReceipt">🖨️ พิมพ์สลิป (Print)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Draw Settlement Summary Modal (Feature 5) -->
+  <div class="modal-overlay" id="modalDrawSummary">
+    <div class="modal-box modal-success">
+      <div class="modal-header">
+        <span class="warning-icon">🏆</span>
+        <h3>สรุปผลการออกรางวัล & เคลียร์เงินรางวัล</h3>
+      </div>
+      <div class="modal-body">
+        <div class="winning-badges-grid">
+          <div class="win-badge-card">
+            <span>รางวัลที่ 1 (6 หลัก):</span>
+            <strong id="drawModal1stPrize">000000</strong>
+          </div>
+          <div class="win-badge-card">
+            <span>เลขท้าย 2 ตัวล่าง:</span>
+            <strong id="drawModalBottom2">96</strong>
+          </div>
+        </div>
+
+        <div class="settlement-stats-box">
+          <div class="stat-line"><span>จำนวนโพยที่ประมวลผล:</span> <strong id="drawModalProcessedSlips">0 โพย</strong></div>
+          <div class="stat-line"><span>จำนวนโพยที่ถูกรางวัล:</span> <strong id="drawModalWinnersCount" style="color:var(--emerald-accent);">0 โพย</strong></div>
+          <div class="stat-line highlight"><span>รวมยอดเงินรางวัลที่โอนจ่าย:</span> <strong id="drawModalTotalPayout" style="color:var(--amber-gold); font-size:1.3rem;">0.00 ฿</strong></div>
+        </div>
+        <p class="text-sub" style="font-size:0.85rem; color:var(--text-muted); margin-top:0.8rem;">✅ ระบบได้ทำการโอนยอดเงินรางวัลเข้าเครดิตผู้ใช้อัตโนมัติเรียบร้อยแล้ว</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="btnCloseDrawSummary">ตกลง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Hub Modal (Phase A Quick Wins) -->
+  <div class="modal-overlay" id="modalReportHub" style="display:none; z-index: 99995;">
+    <div class="modal-box" style="max-width: 800px; width: 95%;">
+      <button type="button" class="btn-close-modal-top close-report-hub" title="ปิดหน้าต่าง">✕</button>
+      <div class="modal-header" style="flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.8rem;">
+          <span class="warning-icon">📊</span>
+          <h3>ศูนย์รวมรายงาน (Report Hub)</h3>
+        </div>
+        <select id="selectReportType" style="padding: 0.5rem; border-radius: 6px; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border);">
+          <option value="winByType">รายงานถูกรางวัลแยกตามหลักตัวเลข</option>
+          <option value="winBySlip">รายงานถูกรางวัลแยกตามใบโพย</option>
+          <option value="netPurchase">รายงานการซื้อหักเปอร์เซ็นต์แล้ว</option>
+          <option value="purchaseBySlip">รายงานสรุปการซื้อแยกตามโพย</option>
+        </select>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive" style="max-height: 55vh; overflow-y: auto;">
+          <table class="data-table" id="reportHubTable">
+            <thead id="reportHubThead">
+              <!-- Rendered via JS -->
+            </thead>
+            <tbody id="reportHubTbody">
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <div style="font-size: 0.85rem; color: var(--text-muted);" id="reportHubSummary">
+          <!-- Summary info like total amounts -->
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn-secondary close-report-hub">ปิดหน้าต่าง</button>
+          <button type="button" class="btn-primary" id="btnExportExcelReportHub" style="display: inline-flex; align-items: center; gap: 0.4rem; background: linear-gradient(135deg, #10b981, #059669);">📥 Excel</button>
+          <button type="button" class="btn-danger" id="btnExportPDFReportHub" style="display: inline-flex; align-items: center; gap: 0.4rem; background: linear-gradient(135deg, #ef4444, #b91c1c);">📄 PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prize Payout Settlement Modal -->
+  <div class="modal-overlay" id="modalPrizePayout">
+    <div class="modal-box">
+      <button type="button" class="btn-close-modal-top" id="btnClosePrizePayoutTop" title="ปิดหน้าต่าง" aria-label="ปิดหน้าต่าง">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="modal-header">
+        <span class="warning-icon">🏆</span>
+        <h3>จ่ายเงินรางวัล & เคลียร์ยอดโพย</h3>
+      </div>
+      <div class="modal-body">
+        <div style="background: var(--bg-dark); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--panel-border);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+            <span>รหัสโพย:</span>
+            <strong id="payoutModalSlipId" style="color: var(--amber-gold);">-</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+            <span>ชื่อลูกค้า:</span>
+            <strong id="payoutModalCustomerName">-</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+            <span>ยอดเงินรางวัลรวม:</span>
+            <strong id="payoutModalGrossPrize" style="color: #10b981;">0.00 ฿</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+            <span>หักค่าซื้อหวยค้างชำระ:</span>
+            <strong id="payoutModalDeduction" style="color: #ef4444;">-0.00 ฿</strong>
+          </div>
+          <hr style="border: 0; border-top: 1px dashed var(--panel-border); margin: 0.5rem 0;">
+          <div style="display: flex; justify-content: space-between; font-size: 1.1rem;">
+            <span>💰 ยอดเงินจ่ายสุทธิ:</span>
+            <strong id="payoutModalNetPayable" style="color: #06c755; font-size: 1.2rem;">0.00 ฿</strong>
+          </div>
+        </div>
+
+        <form id="formPrizePayout">
+          <div style="margin-bottom: 1rem;">
+            <label style="display: block; margin-bottom: 0.4rem; font-weight: 600;">สถานะการจ่ายเงินรางวัล:</label>
+            <div style="display: flex; gap: 1.5rem;">
+              <label style="cursor: pointer; display: flex; align-items: center; gap: 0.3rem;"><input type="radio" name="prizePayoutStatus" value="paid" checked> 🟢 จ่ายเงินรางวัลแล้ว</label>
+              <label style="cursor: pointer; display: flex; align-items: center; gap: 0.3rem;"><input type="radio" name="prizePayoutStatus" value="unpaid"> 🔴 ยังไม่จ่าย</label>
+            </div>
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <label style="display: block; margin-bottom: 0.4rem; font-weight: 600;">ช่องทางจ่ายเงินรางวัล:</label>
+            <div style="display: flex; gap: 1.5rem;">
+              <label style="cursor: pointer; display: flex; align-items: center; gap: 0.3rem;"><input type="radio" name="prizePayoutMethod" value="cash" checked> 💵 เงินสด</label>
+              <label style="cursor: pointer; display: flex; align-items: center; gap: 0.3rem;"><input type="radio" name="prizePayoutMethod" value="transfer"> 📱 เงินโอน</label>
+            </div>
+          </div>
+
+          <div id="prizeProofContainer" style="display: none; margin-bottom: 1rem; background: var(--bg-dark); padding: 0.8rem; border-radius: 8px; border: 1px dashed var(--panel-border);">
+            <label style="display: block; margin-bottom: 0.4rem; font-size: 0.85rem; color: var(--text-dim);">📷 แนบสลิปหลักฐานการโอนเงินรางวัลให้ลูกค้า:</label>
+            <input type="file" id="inputPrizeProof" accept="image/*" style="width: 100%; font-size: 0.85rem;">
+            <div id="prizeProofPreviewContainer" style="margin-top: 0.5rem; display: none;">
+              <img id="prizeProofPreview" src="" alt="Proof Preview" style="max-width: 100%; max-height: 150px; border-radius: 6px;">
+            </div>
+          </div>
+
+          <div class="modal-footer" style="padding-left: 0; padding-right: 0; padding-bottom: 0;">
+            <button type="button" class="btn-secondary" id="btnCancelPrizePayout">ยกเลิก</button>
+            <button type="submit" class="btn-primary">💾 บันทึกการจ่ายเงินรางวัล</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settlement Credit Modal -->
+  <div class="modal-overlay" id="modalSettleCredit">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>💰 รับชำระเงินค้างชำระ & เคลียร์หนี้</h3>
+      </div>
+      <div class="modal-body">
+        <form id="formSettleCredit">
+          <input type="hidden" id="settleCustomerNameHidden">
+          <div class="form-group" style="margin-bottom: 0.8rem;">
+            <label style="font-size: 0.85rem; color: var(--text-dim); display: block;">ชื่อลูกค้า:</label>
+            <strong id="settleCustomerNameText" style="font-size: 1.1rem; color: var(--primary-accent);"></strong>
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label style="font-size: 0.85rem; color: var(--text-dim); display: block;">ยอดคงค้างสุทธิปัจจุบัน:</label>
+            <strong id="settleCustomerDebtText" style="font-size: 1.25rem; color: var(--rose-accent);">0.00 ฿</strong>
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="inputSettleAmount" style="font-size: 0.88rem; display: block; margin-bottom: 0.3rem;">จำนวนเงินที่รับชำระ (บาท):</label>
+            <input type="number" id="inputSettleAmount" min="1" step="1" required style="width: 100%; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main); font-size: 1rem;">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label style="font-size: 0.85rem; color: var(--text-dim); display: block; margin-bottom: 0.3rem;">ช่องทางการรับชำระ:</label>
+            <div style="display: flex; gap: 1.5rem;">
+              <label style="cursor: pointer;"><input type="radio" name="settlePaymentMethod" value="cash" checked> 💵 เงินสด</label>
+              <label style="cursor: pointer;"><input type="radio" name="settlePaymentMethod" value="transfer"> 📱 เงินโอน</label>
+            </div>
+          </div>
+          <div class="modal-footer" style="padding-left: 0; padding-right: 0; padding-bottom: 0;">
+            <button type="button" class="btn-secondary" id="btnCancelSettleCredit">ยกเลิก</button>
+            <button type="submit" class="btn-primary">✅ ยืนยันการรับชำระเงิน</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin PIN Verification Modal -->
+  <div class="modal-overlay" id="modalAdminPinVerify">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🔑 ยืนยันรหัส PIN แอดมิน (Admin Security PIN)</h3>
+      </div>
+      <div class="modal-body">
+        <form id="formVerifyAdminPin">
+          <p style="font-size: 0.9rem; color: var(--text-dim); margin-bottom: 0.8rem;">กรุณาป้อนรหัส PIN เพื่ออนุมัติการทำรายการสำคัญ</p>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <input type="password" id="inputAdminPinVerify" placeholder="••••" maxlength="6" required style="width: 100%; text-align: center; font-size: 1.5rem; letter-spacing: 6px; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+          <div class="modal-footer" style="padding-left: 0; padding-right: 0; padding-bottom: 0;">
+            <button type="button" class="btn-secondary" id="btnCancelAdminPinVerify">ยกเลิก</button>
+            <button type="submit" class="btn-primary">✅ ยืนยัน PIN</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anti-Duplicate Bet Warning Modal -->
+  <div class="modal-overlay" id="modalDuplicateWarning">
+    <div class="modal-box modal-danger">
+      <div class="modal-header">
+        <span class="warning-icon">⚠️</span>
+        <h3>ตรวจพบรายการคีย์โพยซ้ำ! (Anti-Duplicate Warning)</h3>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--rose-accent); font-weight: 600; margin-bottom: 0.5rem;">ตรวจพบรายการแทงซ้ำกับโพยเดิมของลูกค้ารายนี้:</p>
+        <div id="duplicateListContainer" style="background: rgba(15,23,42,0.8); padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(239,68,68,0.4); max-height: 180px; overflow-y: auto; margin-bottom: 1rem;">
+          <!-- Populated via JS -->
+        </div>
+        <p style="font-size: 0.88rem; color: var(--text-dim);">คุณต้องการยืนยันส่งโพยซ้ำ หรือยกเลิกการส่งโพยนี้?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnCancelDuplicateBet">❌ ยกเลิกโพยนี้</button>
+        <button class="btn-danger" id="btnConfirmDuplicateBet">⚠️ ยืนยันส่งโพยซ้ำ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Decoy View (Government Lottery Checker - Option C Stealth Panic Mode) -->
+  <div id="decoyView" style="display: none; position: fixed; inset: 0; z-index: 99999; background: #0f172a; color: #f8fafc; overflow-y: auto; font-family: 'Prompt', sans-serif;">
+    <header style="background: #1e293b; border-bottom: 2px solid #38bdf8; padding: 1rem 2rem; display: flex; align-items: center; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: 1rem; cursor: pointer;" id="decoyLogoArea">
+        <div style="width: 42px; height: 42px; background: #0284c7; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem;">🇹🇭</div>
+        <div>
+          <h2 style="font-size: 1.15rem; font-weight: 700; margin: 0; color: #f8fafc;">สำนักงานสลากกินแบ่งรัฐบาล</h2>
+          <span style="font-size: 0.75rem; color: #94a3b8;">Government Lottery Office (GLO) Verification Portal</span>
+        </div>
+      </div>
+      <div id="decoyStatusBadge" style="font-size: 0.85rem; color: #38bdf8; background: rgba(56, 189, 248, 0.1); padding: 0.35rem 0.8rem; border-radius: 20px; border: 1px solid rgba(56, 189, 248, 0.3); cursor: pointer; user-select: none; -webkit-user-select: none;">
+        🟢 ระบบตรวจรางวัลออนไลน์พร้อมใช้งาน
+      </div>
+    </header>
+
+    <div style="max-width: 900px; margin: 2rem auto; padding: 0 1rem;">
+      <div style="background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 2rem; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
+        <h1 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; color: #f8fafc;">🎯 ตรวจผลสลากกินแบ่งรัฐบาล</h1>
+        <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.5rem;">ป้อนตัวเลขสลาก 6 หลัก เพื่อตรวจผลรางวัลประจำงวด</p>
+
+        <form id="formDecoySearch" style="display: flex; justify-content: center; gap: 0.8rem; max-width: 500px; margin: 0 auto 1.5rem auto;">
+          <input type="text" id="inputDecoyTicket" placeholder="กรอกเลขสลาก 6 หลัก" maxlength="6" style="flex: 1; padding: 0.75rem 1rem; font-size: 1.2rem; font-weight: 700; text-align: center; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; letter-spacing: 2px;">
+          <button type="submit" style="padding: 0.75rem 1.5rem; font-size: 1rem; font-weight: 600; background: #0284c7; color: white; border: none; border-radius: 8px; cursor: pointer; transition: background 0.2s;">🔍 ตรวจรางวัล</button>
+        </form>
+
+        <div id="decoyResultBox" style="display: none; padding: 1rem; border-radius: 8px; background: #0f172a; border: 1px solid #334155; margin-top: 1rem; font-size: 1.1rem; font-weight: 600;"></div>
+      </div>
+
+      <!-- Recent Official Results Display -->
+      <div style="margin-top: 2rem; background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 1.5rem;">
+        <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: #38bdf8; display: flex; align-items: center; gap: 0.5rem;">
+          🏆 ผลการออกรางวัลสลากกินแบ่งรัฐบาล (งวดล่าสุด)
+        </h3>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; text-align: center;">
+          <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155;">
+            <span style="font-size: 0.85rem; color: #94a3b8; display: block;">รางวัลที่ 1 (6 หลัก)</span>
+            <strong style="font-size: 1.6rem; color: #f59e0b;">518704</strong>
+          </div>
+          <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155;">
+            <span style="font-size: 0.85rem; color: #94a3b8; display: block;">เลขท้าย 2 ตัว</span>
+            <strong style="font-size: 1.6rem; color: #10b981;">85</strong>
+          </div>
+          <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155;">
+            <span style="font-size: 0.85rem; color: #94a3b8; display: block;">เลขหน้า 3 ตัว</span>
+            <strong style="font-size: 1.4rem; color: #38bdf8;">348, 831</strong>
+          </div>
+          <div style="background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #334155;">
+            <span style="font-size: 0.85rem; color: #94a3b8; display: block;">เลขท้าย 3 ตัว</span>
+            <strong style="font-size: 1.4rem; color: #38bdf8;">206, 804</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vault Restore Modal (Option C Secret Restore) -->
+  <div class="modal-overlay" id="modalVaultRestore" style="display:none; z-index: 100000;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="warning-icon">🔓</span>
+        <h3>กู้คืนระบบจากไฟล์สำรองข้อมูลเข้ารหัส</h3>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.9rem; color: var(--text-dim); margin-bottom: 1rem;">เลือกไฟล์สำรองข้อมูล (.dat) และใส่รหัสผ่านเพื่อปลดล็อกคืนค่าระบบทั้งหมด:</p>
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label>1. เลือกไฟล์สำรอง (.dat):</label>
+          <input type="file" id="inputVaultFile" accept=".dat,.bak,.txt" style="padding: 0.5rem; background: var(--bg-dark); border: 1px solid var(--panel-border); border-radius: 6px; width: 100%; color: var(--text-main);">
+        </div>
+
+        <div class="form-group">
+          <label>2. รหัสผ่านถอดรหัส (Passcode / PIN):</label>
+          <input type="password" id="inputVaultPin" placeholder="กรอกรหัสผ่าน (เช่น 9999)" required style="width: 100%; padding: 0.6rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btnCancelVaultRestore">ยกเลิก</button>
+        <button class="btn-primary" id="btnConfirmVaultRestore" style="background: linear-gradient(135deg, #0284c7, #38bdf8);">🔓 กู้คืนข้อมูลระบบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Agent Modal -->
+  <div class="modal-overlay" id="modalEditAgent" style="display:none; z-index: 99992;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="warning-icon">✏️</span>
+        <h3>แก้ไขข้อมูลสายงาน / ลูกข่าย</h3>
+      </div>
+      <form id="formEditAgent">
+        <input type="hidden" id="editAgentId">
+        <div class="modal-body">
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="editAgentName">ชื่อสายงาน / ลูกข่าย:</label>
+            <input type="text" id="editAgentName" required style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="editAgentUsername">Username เข้าใช้:</label>
+            <input type="text" id="editAgentUsername" required style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="editAgentPin">PIN / รหัสผ่าน:</label>
+            <input type="password" id="editAgentPin" required style="width: 100%; padding: 0.6rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="editAgentComm">เปอร์เซ็นต์คอมมิชชั่น (%):</label>
+            <input type="number" id="editAgentComm" min="0" max="50" step="0.5" required style="width: 100%; padding: 0.6rem; font-weight: 700; text-align: center; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+          <div class="form-group">
+            <label for="editAgentTelegram">Telegram Chat ID (สำหรับรับ OTP):</label>
+            <input type="text" id="editAgentTelegram" placeholder="เช่น 123456789 (หรือพิมพ์ /link ในบอท)" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="btnCancelEditAgent">ยกเลิก</button>
+          <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #0284c7, #38bdf8);">💾 บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manage Quick Notes Modal -->
+  <div class="modal-overlay" id="modalManageQuickNotes" style="display:none; z-index: 99993;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="warning-icon">💬</span>
+        <h3>จัดการข้อความด่วนสำเร็จรูป (Quick Preset Notes)</h3>
+      </div>
+      <div class="modal-body">
+        <form id="formAddQuickNote" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+          <input type="text" id="inputNewQuickNote" placeholder="พิมพ์ข้อความด่วนใหม่ เช่น เลขอั้นสัญจร" required style="flex: 1; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          <button type="submit" class="btn-primary" style="padding: 0.5rem 1rem;">➕ เพิ่มข้อความด่วน</button>
+        </form>
+        <label style="font-size: 0.85rem; color: var(--text-dim); display: block; margin-bottom: 0.5rem;">รายการข้อความด่วนที่มีในระบบ:</label>
+        <div id="quickNotesListManage" style="display: flex; flex-direction: column; gap: 0.4rem; max-height: 220px; overflow-y: auto;">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="btnCloseQuickNotesModal">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change PIN Modal (Client Self-Service) -->
+  <div class="modal-overlay" id="modalChangePin" style="display:none; z-index: 99990;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="warning-icon">🔐</span>
+        <h3>เปลี่ยนรหัสผ่าน / PIN</h3>
+      </div>
+      <form id="formChangePin">
+        <div class="modal-body">
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="inputOldPin">รหัสผ่านปัจจุบัน:</label>
+            <input type="password" id="inputOldPin" placeholder="••••" required maxlength="6" style="width: 100%; text-align: center; font-size: 1.2rem; letter-spacing: 6px; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="inputNewPin">รหัสผ่านใหม่:</label>
+            <input type="password" id="inputNewPin" placeholder="••••" required maxlength="6" style="width: 100%; text-align: center; font-size: 1.2rem; letter-spacing: 6px; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="btnCancelChangePin">ยกเลิก</button>
+          <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #10b981, #059669);">💾 บันทึกรหัสผ่านใหม่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Master Reset PIN Modal -->
+  <div class="modal-overlay" id="modalMasterResetPin" style="display:none; z-index: 99991;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="warning-icon">🛡️</span>
+        <h3>รีเซ็ตรหัสผ่านลูกข่าย (Master Reset)</h3>
+      </div>
+      <form id="formMasterResetPin">
+        <input type="hidden" id="resetAgentId">
+        <div class="modal-body">
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label>รีเซ็ตรหัสผ่านสำหรับ:</label>
+            <strong id="resetAgentNameDisplay" style="display: block; font-size: 1.1rem; color: var(--primary-accent); margin-top: 0.3rem;"></strong>
+          </div>
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label for="inputResetNewPin">รหัสผ่านใหม่:</label>
+            <input type="password" id="inputResetNewPin" placeholder="••••" required maxlength="6" style="width: 100%; text-align: center; font-size: 1.2rem; letter-spacing: 6px; padding: 0.6rem; border-radius: 8px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="btnCancelMasterResetPin">ยกเลิก</button>
+          <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #f59e0b, #d97706);">🔑 รีเซ็ตรหัสผ่าน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast / Notification Component -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="src/vendor/html2canvas.min.js"></script>
+  <script src="src/vendor/flatpickr.min.js"></script>
+  <script src="src/vendor/th.js"></script>
+  
+  <!-- Export Libraries (Local for offline support) -->
+  <script src="src/vendor/xlsx.full.min.js"></script>
+  <script src="src/vendor/jspdf.umd.min.js"></script>
+  <script src="src/vendor/vfs_fonts.js"></script>
+  <script src="src/vendor/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- App Scripts -->
+  <!-- Image Slip Preview Modal -->
+  <div class="modal-overlay" id="modalImageSlip">
+    <div class="modal-box" style="max-width: 480px; text-align: center;">
+      <button type="button" class="btn-close-modal-top" class="btn-close-modal-top close-image-modal" title="ปิดหน้าต่าง">✕</button>
+      <div class="modal-header">
+        <span class="warning-icon">🖼️</span>
+        <h3>รูปภาพใบเสร็จ / Slip Image</h3>
+      </div>
+      <div class="modal-body">
+        <div id="imageSlipContainer" style="margin: 0.8rem 0; max-height: 60vh; overflow-y: auto; display: flex; justify-content: center; background: rgba(0,0,0,0.3); padding: 0.8rem; border-radius: 12px; border: 1px solid var(--panel-border);">
+          <!-- Canvas / PNG Image injected here -->
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-dim);">💡 กดปุ่มดาวน์โหลด หรือคัดลอกรูปเพื่อส่งเข้า LINE ได้ทันที</p>
+      </div>
+      <div class="modal-footer" style="justify-content: center; gap: 0.8rem;">
+        <button type="button" class="btn-secondary" class="btn-close-modal-top close-image-modal">ปิด</button>
+        <a id="btnDownloadSlipPNG" download="thaiplus-slip.png" class="btn-primary" style="display: inline-flex; align-items: center; gap: 0.4rem; text-decoration: none;">
+          📥 ดาวน์โหลดรูปใบเสร็จ (.png)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hedge Modal -->
+  <div class="modal-overlay" id="modalHedge" style="display:none; z-index: 99994;">
+    <div class="modal-box" style="max-width: 500px;">
+      <button type="button" class="btn-close-modal-top" onclick="document.getElementById('modalHedge').classList.remove('active')">✕</button>
+      <div class="modal-header">
+        <span class="warning-icon">🛡️</span>
+        <h3>บันทึกการออกตัวใหม่</h3>
+      </div>
+      <div class="modal-body">
+        <form id="formHedge" style="display: flex; flex-direction: column; gap: 0.8rem;">
+          <div class="form-group">
+            <label>เจ้ามือที่รับแทง (Partner):</label>
+            <input type="text" id="inputHedgePartner" placeholder="ระบุชื่อเจ้ามือที่ส่งโพยให้" style="width: 100%; padding: 0.5rem; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px;" required>
+          </div>
+          <div class="form-group" style="display: flex; gap: 0.8rem;">
+            <div style="flex: 1;">
+              <label>ประเภท (Type):</label>
+              <select id="selectHedgeType" style="width: 100%; padding: 0.5rem; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px;" required>
+                <option value="3UP">3 ตัวบน</option>
+                <option value="3DOWN">3 ตัวล่าง</option>
+                <option value="2UP">2 ตัวบน</option>
+                <option value="2DOWN">2 ตัวล่าง</option>
+              </select>
+            </div>
+            <div style="flex: 1;">
+              <label>อัตราจ่าย (Payout):</label>
+              <input type="number" id="inputHedgePayout" placeholder="เช่น 900" style="width: 100%; padding: 0.5rem; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px;" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>ตัวเลข (Number):</label>
+            <input type="text" id="inputHedgeNumber" placeholder="ตัวเลขที่แทง" style="width: 100%; padding: 0.5rem; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px;" required>
+          </div>
+          <div class="form-group" style="display: flex; gap: 0.8rem;">
+            <div style="flex: 1;">
+              <label>ยอดแทง (Amount ฿):</label>
+              <input type="number" id="inputHedgeAmount" placeholder="ยอดเงินบาท" style="width: 100%; padding: 0.5rem; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px;" required>
+            </div>
+            <div style="flex: 1;">
+              <label>ส่วนลด/ค่าคอม (%):</label>
+              <input type="number" id="inputHedgeCommission" placeholder="เช่น 5" value="0" style="width: 100%; padding: 0.5rem; background: var(--bg-dark); color: var(--text-main); border: 1px solid var(--panel-border); border-radius: 6px;">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="document.getElementById('modalHedge').classList.remove('active')">ยกเลิก</button>
+        <button type="button" class="btn-primary" id="btnSaveHedge" style="background: linear-gradient(135deg, #10b981, #059669);">💾 บันทึกโพยออกตัว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Lottery Editor (Add / Edit Lottery Type) -->
+  <div class="modal-overlay" id="modalLotteryEditor" style="display:none; z-index: 99995;">
+    <div class="modal-box" style="max-width: 540px;">
+      <button type="button" class="btn-close-modal-top" id="btnCloseLotteryEditor">✕</button>
+      <div class="modal-header">
+        <span class="warning-icon">⚙️</span>
+        <h3 id="lotteryEditorTitle">ตั้งค่าประเภทหวย</h3>
+      </div>
+      <div class="modal-body">
+        <form id="formLotteryEditor" style="display: flex; flex-direction: column; gap: 0.9rem;">
+          <input type="hidden" id="editLotteryId">
+          
+          <div style="display: grid; grid-template-columns: 100px 1fr; gap: 0.8rem;">
+            <div class="form-group">
+              <label>ไอคอน:</label>
+              <input type="text" id="editLotteryIcon" placeholder="เช่น 🇹🇭" style="text-align: center; font-size: 1.3rem;" required>
+            </div>
+            <div class="form-group">
+              <label>รหัสประเภท (ID):</label>
+              <input type="text" id="editLotteryIdInput" placeholder="เช่น thai, hanoi" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>ชื่อประเภทหวย / งวดงาน:</label>
+            <input type="text" id="editLotteryName" placeholder="เช่น 🇹🇭 หวยรัฐบาลไทย" required>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 120px; gap: 0.8rem;">
+            <div class="form-group">
+              <label>หมวดหมู่หวย:</label>
+              <select id="editLotteryCategory" style="width: 100%; padding: 0.55rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+                <option value="thai">หวยไทย (Thai)</option>
+                <option value="international">หวยต่างประเทศ (International)</option>
+                <option value="stock">หวยหุ้น (Stock)</option>
+                <option value="yeekee">หวยยี่กี (Yeekee)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>🎨 สีธีมประจำหวย:</label>
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <input type="color" id="editLotteryColor" value="#f59e0b" style="width: 44px; height: 38px; padding: 2px; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); cursor: pointer;">
+                <input type="text" id="editLotteryColorHex" value="#f59e0b" style="width: 70px; padding: 0.45rem; font-size: 0.85rem; text-align: center; text-transform: uppercase;">
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem;">
+            <div class="form-group">
+              <label>วันที่ปิดรับแทง:</label>
+              <input type="text" id="editLotteryCutoffDate" placeholder="YYYY-MM-DD">
+            </div>
+            <div class="form-group">
+              <label>เวลาปิดรับแทง:</label>
+              <input type="text" id="editLotteryCutoffTime" placeholder="เช่น 15:30 หรือ 23:59">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>วันที่ออกผลรางวัล:</label>
+            <input type="text" id="editLotteryResultDate" placeholder="เช่น 16 ส.ค. 69">
+          </div>
+
+          <div class="form-group" style="margin-top: 0.4rem;">
+            <label class="modern-toggle">
+              <input type="checkbox" id="editLotteryIsOpen" checked>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">🟢 เปิดรับแทงหวยประเภทนี้ในระบบ</span>
+            </label>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn-secondary" id="btnDeleteLottery" style="background: rgba(239,68,68,0.2); color: #ef4444; border-color: rgba(239,68,68,0.4); display: none;">🗑️ ลบหวยนี้</button>
+        <div style="display: flex; gap: 0.6rem; margin-left: auto;">
+          <button type="button" class="btn-secondary" onclick="window.closeLotteryEditorModal()">ยกเลิก</button>
+          <button type="submit" form="formLotteryEditor" class="btn-primary">💾 บันทึกข้อมูลหวย</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Request Forgot PIN via Telegram OTP -->
+  <div class="modal-overlay" id="modalForgotPin">
+    <div class="modal-box" style="max-width: 440px;">
+      <div class="modal-header">
+        <span class="warning-icon">🔑</span>
+        <h3>ขอรหัส OTP รีเซ็ต PIN</h3>
+        <button class="btn-close-modal" id="btnCloseForgotPinModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 1.2rem;">
+          ระบบจะสร้างรหัส <strong>OTP 6 หลัก</strong> และส่งไปยัง Telegram ของท่านเพื่อยืนยันตัวตน
+        </p>
+
+        <form id="formRequestOtp">
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">ประเภทผู้ใช้งาน:</label>
+            <select id="selectForgotRole" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+              <option value="client">ลูกข่าย / ตัวแทน (Agent)</option>
+              <option value="master">👑 ผู้ดูแลระบบ / เจ้ามือใหญ่ (Master)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="groupForgotUsername" style="margin-bottom: 1.2rem;">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">ชื่อผู้ใช้ / Username:</label>
+            <input type="text" id="inputForgotUsername" placeholder="เช่น agent_a หรือชื่อผู้ใช้" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+          </div>
+
+          <div style="display: flex; gap: 0.6rem; justify-content: flex-end;">
+            <button type="button" class="btn-secondary" id="btnCancelForgotPin">ยกเลิก</button>
+            <button type="submit" class="btn-primary" id="btnSubmitRequestOtp">📨 ส่ง OTP ไปที่ Telegram</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Verify OTP & Set New PIN -->
+  <div class="modal-overlay" id="modalVerifyOtp">
+    <div class="modal-box" style="max-width: 440px;">
+      <div class="modal-header">
+        <span class="warning-icon">📱</span>
+        <h3>ยืนยันรหัส OTP และตั้ง PIN ใหม่</h3>
+        <button class="btn-close-modal" id="btnCloseVerifyOtpModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="otpDestinationBanner" style="padding: 0.6rem 0.8rem; background: rgba(59,130,246,0.12); border-left: 3px solid #3b82f6; border-radius: 4px; font-size: 0.85rem; margin-bottom: 1.2rem; color: #93c5fd;">
+          📱 ส่ง OTP ไปยัง Telegram: <strong id="otpMaskedChat">****</strong><br>
+          ⏳ รหัสหมดอายุใน <strong id="otpTimerDisplay" style="color: #f59e0b;">05:00</strong>
+        </div>
+
+        <form id="formVerifyOtpSubmit">
+          <input type="hidden" id="hiddenOtpRequestId">
+
+          <div class="form-group" style="margin-bottom: 1.2rem;">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.4rem; text-align: center;">รหัส OTP 6 หลัก:</label>
+            <input type="text" id="inputOtpCode" maxlength="6" placeholder="••••••" style="width: 100%; font-size: 1.5rem; letter-spacing: 8px; text-align: center; font-weight: bold; padding: 0.6rem; border-radius: 8px; border: 1.5px solid var(--primary-accent, #3b82f6); background: var(--bg-dark); color: #fff;" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1rem;">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">รหัส PIN ใหม่ (4-6 หลัก):</label>
+            <input type="password" id="inputNewPinOtp" maxlength="6" placeholder="••••" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);" required>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 1.2rem;">
+            <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">ยืนยันรหัส PIN ใหม่อีกครั้ง:</label>
+            <input type="password" id="inputConfirmPinOtp" maxlength="6" placeholder="••••" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);" required>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem;">
+            <button type="button" id="btnResendOtp" style="background: none; border: none; color: var(--primary-accent, #3b82f6); font-size: 0.82rem; cursor: pointer; text-decoration: underline; padding: 0;" disabled>
+              ส่งรหัส OTP ใหม่อีกครั้ง (60s)
+            </button>
+            <button type="submit" class="btn-primary" id="btnSubmitNewPin">🔓 ยืนยันตั้ง PIN ใหม่</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unified Settings & Manual Hub Modal -->
+  <div class="modal-overlay" id="modalSystemSettingsHub" style="z-index: 99995;">
+    <div class="modal-box" style="max-width: 800px; max-height: 88vh; display: flex; flex-direction: column; padding: 0;">
+      <!-- Header -->
+      <div class="modal-header" style="padding: 1.1rem 1.4rem 0.8rem; border-bottom: 1px solid var(--panel-border);">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="warning-icon" style="font-size: 1.4rem;">⚙️</span>
+          <h3 style="font-size: 1.2rem; margin: 0;">ศูนย์รวมการตั้งค่า & คู่มือระบบ (Settings Hub)</h3>
+        </div>
+        <button class="btn-close-modal" id="btnCloseSettingsHub">&times;</button>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <div style="display: flex; gap: 0.2rem; padding: 0.6rem 1.4rem 0; border-bottom: 1px solid var(--panel-border); background: rgba(0,0,0,0.18); overflow-x: auto;">
+        <button class="btn-hub-tab active" data-hub="pin">🔄 เปลี่ยนรหัส PIN</button>
+        <button class="btn-hub-tab" data-hub="telegram" data-admin-only="true">🤖 บอท Telegram</button>
+        <button class="btn-hub-tab" data-hub="manual">📖 คู่มือการใช้งาน</button>
+      </div>
+
+      <!-- Tab Contents Area -->
+      <div class="modal-body" style="flex: 1; overflow-y: auto; padding: 1.4rem; font-size: 0.9rem; line-height: 1.6; color: var(--text-main);">
+        
+        <!-- HUB TAB 1: Change PIN -->
+        <div class="hub-tab-pane" id="hubPanePin">
+          <div style="max-width: 480px; margin: 0 auto;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.2rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--panel-border);">
+              <span style="font-size: 1.8rem;">🔐</span>
+              <div>
+                <h4 style="margin: 0; font-size: 1.05rem; color: #38bdf8;">เปลี่ยนรหัสผ่าน / PIN ประจำตัว</h4>
+                <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">เปลี่ยนรหัส PIN 4-6 หลักเพื่อความปลอดภัยในการเข้าใช้งาน</p>
+              </div>
+            </div>
+
+            <form id="formChangePinSelf">
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">รหัส PIN เดิม:</label>
+                <input type="password" id="inputOldPinSelf" maxlength="6" placeholder="••••" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);" required>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 1rem;">
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">รหัส PIN ใหม่ (4-6 หลัก):</label>
+                <input type="password" id="inputNewPinSelf" maxlength="6" placeholder="••••" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);" required>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 1.4rem;">
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">ยืนยันรหัส PIN ใหม่อีกครั้ง:</label>
+                <input type="password" id="inputConfirmPinSelf" maxlength="6" placeholder="••••" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);" required>
+              </div>
+
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn-primary" style="padding: 0.65rem 1.4rem; font-size: 0.95rem;">✅ บันทึก PIN ใหม่</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- HUB TAB 2: Telegram Settings (Admin Only) -->
+        <div class="hub-tab-pane" id="hubPaneTelegram" style="display: none;">
+          <div style="max-width: 540px; margin: 0 auto;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1.2rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--panel-border);">
+              <span style="font-size: 1.8rem;">🤖</span>
+              <div>
+                <h4 style="margin: 0; font-size: 1.05rem; color: #10b981;">ตั้งค่าเชื่อมต่อ Telegram Bot & OTP</h4>
+                <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">รับรหัส OTP รีเซ็ต PIN และการแจ้งเตือนความปลอดภัยเรียลไทม์</p>
+              </div>
+            </div>
+
+            <form id="formTelegramSettings">
+              <div class="form-group" style="margin-bottom: 1.1rem;">
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">Telegram Bot Token:</label>
+                <input type="text" id="inputTgBotToken" placeholder="เช่น 7891234567:AAG..." style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+                <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 4px;">สร้าง Bot ได้จาก @BotFather บนแอป Telegram</span>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 1.2rem;">
+                <label style="font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 0.3rem;">Telegram Chat ID (เจ้ามือใหญ่ / Master):</label>
+                <input type="text" id="inputTgMasterChatId" placeholder="เช่น 123456789" style="width: 100%; padding: 0.65rem; border-radius: 6px; border: 1px solid var(--panel-border); background: var(--bg-dark); color: var(--text-main);">
+                <span style="font-size: 0.75rem; color: var(--text-muted); display: block; margin-top: 4px;">พิมพ์ <code>/myid</code> หรือ <code>/link master</code> ในบอทเพื่อดู Chat ID</span>
+              </div>
+
+              <div id="tgStatusAlert" style="display: none; padding: 0.65rem 0.9rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 1.2rem;"></div>
+
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn-primary" style="padding: 0.65rem 1.4rem; font-size: 0.95rem;">💾 บันทึกและทดสอบส่ง</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- HUB TAB 3: User Manual (Redesigned with Sidebar Navigation) -->
+        <div class="hub-tab-pane" id="hubPaneManual" style="display: none;">
+          <div class="manual-hub-layout">
+            
+            <!-- Manual Left Sidebar -->
+            <aside class="manual-sidebar">
+              <span class="manual-sidebar-title">📚 หัวข้อคู่มือ</span>
+              <button class="btn-manual-side-tab active" data-manual="tg">
+                <span class="side-tab-icon">🤖</span>
+                <span class="side-tab-text">ตั้งค่า Telegram & OTP</span>
+              </button>
+              <button class="btn-manual-side-tab" data-manual="bet">
+                <span class="side-tab-icon">📝</span>
+                <span class="side-tab-text">วิธีคีย์โพย & คีย์ด่วน</span>
+              </button>
+              <button class="btn-manual-side-tab" data-manual="pin">
+                <span class="side-tab-icon">🔑</span>
+                <span class="side-tab-text">รหัสผ่าน & การกู้คืน</span>
+              </button>
+              <button class="btn-manual-side-tab" data-manual="agent">
+                <span class="side-tab-icon">👥</span>
+                <span class="side-tab-text">สายงาน & ค่าคอม MLM</span>
+              </button>
+              <button class="btn-manual-side-tab" data-manual="risk">
+                <span class="side-tab-icon">🛡️</span>
+                <span class="side-tab-text">สถิติเลขอั้น & ออกตัว</span>
+              </button>
+            </aside>
+
+            <!-- Manual Right Content Area -->
+            <div class="manual-content-view">
+              
+              <!-- Tab 1: Telegram Setup -->
+              <div class="manual-section-content" id="manualSecTg">
+                <h4 style="color: #38bdf8; margin-top: 0; margin-bottom: 0.6rem; font-size: 1.05rem;">🤖 ขั้นตอนการตั้งค่า Telegram Bot เพื่อรับรหัส OTP และการแจ้งเตือน</h4>
+                <div style="background: rgba(56, 189, 248, 0.08); border-left: 3px solid #38bdf8; padding: 0.8rem 1rem; border-radius: 4px; margin-bottom: 1rem;">
+                  <strong>สรุปสั้นๆ:</strong> สร้าง Bot ที่ @BotFather → กดคุยกับบอทเพื่อเอา Chat ID → ใส่ในแอปไทยพลัส
+                </div>
+                <ol style="padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                  <li>
+                    <strong>ขั้นตอนที่ 1 (สร้างบอท):</strong> เปิดแอป Telegram ค้นหา <code>@BotFather</code> แล้วส่งคำสั่ง <code>/newbot</code><br>
+                    ตั้งชื่อบอทและ Username (เช่น <code>thaiplus_notify_bot</code>) จะได้รับ <strong>API Token</strong> (เช่น <code>78912345:AAG...</code>)
+                  </li>
+                  <li>
+                    <strong>ขั้นตอนที่ 2 (รับ Chat ID):</strong> ค้นหาบอทที่เพิ่งสร้างแล้วกด <strong>Start</strong> (หรือส่ง <code>/start</code>)<br>
+                    จากนั้นพิมพ์คำสั่ง <code>/myid</code> บอทจะตอบกลับตัวเลข Chat ID ของท่าน
+                  </li>
+                  <li>
+                    <strong>ขั้นตอนที่ 3 (บันทึกในแอป):</strong> ในฐานะ Admin กดแท็บ <strong>"บอท Telegram"</strong> ด้านบนนี้ → ใส่ Token และ Chat ID แล้วกด <strong>"บันทึกและทดสอบส่ง"</strong>
+                  </li>
+                  <li>
+                    <strong>วิธีให้ลูกข่าย (Agent) ผูก Telegram:</strong> ให้ลูกข่ายเปิดคุยกับบอทของท่าน แล้วพิมพ์คำสั่ง <code>/link &lt;ชื่อผู้ใช้&gt;</code> เช่น <code>/link agent_a</code> เพื่อเชื่อมต่อบัญชีอัตโนมัติ
+                  </li>
+                </ol>
+              </div>
+
+              <!-- Tab 2: Betting Guide -->
+              <div class="manual-section-content" id="manualSecBet" style="display: none;">
+                <h4 style="color: #10b981; margin-top: 0; margin-bottom: 0.6rem; font-size: 1.05rem;">📝 วิธีการคีย์โพย และระบบคีย์ด่วนด้วยข้อความ</h4>
+                <ul style="padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                  <li>
+                    <strong>คีย์ตัวเลขทั่วไป:</strong> เลือกประเภทหวยด้านบน → เลือกประเภทแทง (เช่น 2 ตัวบน, 2 ตัวล่าง) → กรอกตัวเลขและราคา → กด <strong>"เพิ่มเข้ารายการแทง"</strong>
+                  </li>
+                  <li>
+                    <strong>ระบบคีย์ด่วนด้วยข้อความ (Smart Text Import):</strong> วางข้อความจากแชทหรือพิมพ์แบบเร็วในกล่องข้อความด่วน รองรับรูปแบบ:
+                    <ul style="margin-top: 0.4rem; color: var(--text-muted); font-family: monospace; font-size: 0.85rem;">
+                      <li>• <code>12=100</code> หรือ <code>12x100</code> (2 ตัวบน 100 บาท)</li>
+                      <li>• <code>12=100x100</code> (2 ตัวบน-ล่าง อย่างละ 100)</li>
+                      <li>• <code>123=50x50</code> หรือ <code>123=50*50*50</code> (3 ตัวตรง-โต๊ด-กลับ)</li>
+                      <li>• <code>22 34 56</code> (พิมพ์ตัวเลขเดี่ยวเว้นวรรค ระบบจะดึงราคาและประเภทที่เลือกอยู่ให้อัตโนมัติ)</li>
+                    </ul>
+                  </li>
+                  <li>
+                    <strong>การพิมพ์สลิป & บันทึกรูป:</strong> หลังจากบันทึกโพย สามารถกด <strong>"🖨️ พิมพ์สลิป"</strong> (รองรับเครื่องพิมพ์สลิปความร้อน 58mm/80mm) หรือกด <strong>"📸 บันทึกเป็นรูปภาพ"</strong> เพื่อส่งให้ลูกค้าใน LINE ได้ทันที
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Tab 3: PIN & OTP Guide -->
+              <div class="manual-section-content" id="manualSecPin" style="display: none;">
+                <h4 style="color: #f59e0b; margin-top: 0; margin-bottom: 0.6rem; font-size: 1.05rem;">🔑 การจัดการรหัสผ่าน PIN และการกู้คืนด้วย OTP</h4>
+                <ul style="padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                  <li>
+                    <strong>เปลี่ยนรหัส PIN ของตัวเอง:</strong> สามารถเปลี่ยนได้ที่แท็บ <strong>"เปลี่ยนรหัส PIN"</strong> ด้านบนนี้
+                  </li>
+                  <li>
+                    <strong>ลืมรหัส PIN:</strong> ที่หน้า Login กดลิงก์ <code>🔑 ลืมรหัส PIN? ขอรหัส OTP ผ่าน Telegram</code> → กรอกชื่อผู้ใช้ → ระบบจะส่งรหัส <strong>OTP 6 หลัก</strong> ไปยัง Telegram (มีอายุ 5 นาที) → กรอก OTP และตั้งรหัส PIN ใหม่ได้ทันที
+                  </li>
+                  <li>
+                    <strong>แอดมินรีเซ็ตรหัสให้ลูกข่าย:</strong> เข้าแท็บ <strong>"สายงาน & ค่าคอม"</strong> → กดปุ่ม <code>✏️</code> ที่สายงานนั้น → กรอกรหัส PIN ใหม่แล้วกดบันทึก
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Tab 4: Agent & MLM Guide -->
+              <div class="manual-section-content" id="manualSecAgent" style="display: none;">
+                <h4 style="color: #a855f7; margin-top: 0; margin-bottom: 0.6rem; font-size: 1.05rem;">👥 ระบบบริหารสายงาน ลูกข่าย และค่าคอมมิชชั่น MLM</h4>
+                <ul style="padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                  <li>
+                    <strong>การเพิ่มสายงานใหม่:</strong> เข้าเมนู "สายงาน & ค่าคอม" → กรอกชื่อ, Username, PIN, เปอร์เซ็นต์คอมมิชชั่น และเลือก <strong>สายงานแม่ทีม (Parent)</strong> เพื่อสร้างโครงสร้างลำดับชั้น
+                  </li>
+                  <li>
+                    <strong>การคำนวณกำไรส่วนต่าง (Override Profit):</strong> ระบบจะคำนวณผลต่างคอมมิชชั่นระหว่างแม่ทีมและลูกทีมให้อัตโนมัติ พร้อมทั้งคำนวณยอดขายรวมทั้งสาย (Subtree Sales) และยอดหักค่าคอมสุทธิ
+                  </li>
+                  <li>
+                    <strong>สิทธิ์การเข้าใช้งาน:</strong> เมื่อลูกข่าย Login ด้วย Username และ PIN ของตัวเอง จะเห็นเฉพาะหน้าคีย์โพยและโพยของสายงานตัวเอง โดยจะไม่สามารถเข้าถึงหน้าสถิติการเงินหรือการตั้งค่าของ Admin ได้
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Tab 5: Risk & Hedge Guide -->
+              <div class="manual-section-content" id="manualSecRisk" style="display: none;">
+                <h4 style="color: #ec4899; margin-top: 0; margin-bottom: 0.6rem; font-size: 1.05rem;">🛡️ การบริหารความเสี่ยง สถิติเลขอั้น และการส่งออกตัว (Hedge)</h4>
+                <ul style="padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem;">
+                  <li>
+                    <strong>Heatmap ความเสี่ยง:</strong> ตรวจสอบเลขยอดฮิตที่มียอดแทงสะสมสูง พร้อมแสดงตัวเลขความเสี่ยงจ่ายสูงสุด (Max Liability) เพื่อประเมินสถานการณ์ก่อนหวยออก
+                  </li>
+                  <li>
+                    <strong>ระบบแนะนำส่งออกตัว (Hedging Engine):</strong> ระบบจะคำนวณตัวเลขที่ยอดเกินเพดานความเสี่ยงที่รับไหว และแนะนำยอดที่ควรส่งออกตัวไปยังเจ้ามืออื่น พร้อมปุ่ม <strong>"📋 คัดลอกข้อความส่ง LINE"</strong> แบบพร้อมส่งทันที
+                  </li>
+                  <li>
+                    <strong>ระบบอั้นอัตโนมัติ (Auto Cut-off):</strong> ตั้งค่าเพดานยอดรับสูงสุดต่อตัวเลข หากยอดแทงถึงกำหนด ระบบจะปรับลดราคาหรือปิดรับตัวเลขนั้นอัตโนมัติเพื่อความปลอดภัย
+                  </li>
+                </ul>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer" style="border-top: 1px solid var(--panel-border); padding: 0.8rem 1.4rem; justify-content: flex-end;">
+        <button type="button" class="btn-secondary" id="btnCloseSettingsHubFooter">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="src/lib/qrcode.min.js"></script>
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data, backups & logs
+data/
+logs/
+*.dat
+*.log
+*.bak
+
+# Deployment & local agent tooling
+.vercel/
+.agents/
+agent-skills/
+
+# OS & temporary artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+
+# Temporary scripts & scratch files
+*.py
+*.txt
+login_style_temp.css
+new_login.css

@@ -1,0 +1,16 @@
+{
+  "name": "ไทยพลัส - ระบบแทงหวยออนไลน์",
+  "short_name": "ไทยพลัส",
+  "description": "ระบบแทงหวยออนไลน์ สถิติการเงิน และระบบบริหารโควต้าเลขอั้น ไทยพลัส",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#1e293b",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

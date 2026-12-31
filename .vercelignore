@@ -1,0 +1,14 @@
+.git
+.gitignore
+.agents
+agent-skills
+node_modules
+data
+logs
+local-server.js
+src/services
+*.md
+*.dat
+*.log
+.env
+.env.*
