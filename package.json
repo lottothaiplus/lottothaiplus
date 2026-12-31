@@ -16,6 +16,7 @@
   "scripts": {
     "start": "node local-server.js",
     "migrate:supabase": "node scripts/migrate-json-to-supabase.js",
+    "seed:demo": "node scripts/seed-demo-users.js",
     "check": "node --check local-server.js && node --check src/storage/db.js && node --check src/ui/app.js"
   }
 }
