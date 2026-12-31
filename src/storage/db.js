@@ -24,6 +24,16 @@ const DB_KEY_AUTH_USER = 'thaiplus_auth_user_v1';
 const DB_KEY_QUICK_NOTES = 'thaiplus_quick_notes_v1';
 const DB_KEY_TERMINOLOGY_MODE = 'thaiplus_terminology_mode_v1';
 
+// TODO: Set to false after configuring Supabase environment variables in Vercel
+const TEMP_DEMO_BYPASS_LOGIN = true;
+const DEMO_PREVIEW_USER = {
+  username: 'master',
+  role: 'master',
+  name: 'ผู้ดูแลระบบ (Demo Preview)',
+  agentId: 'master',
+  id: 'master'
+};
+
 class ThaiPlusDB {
   constructor() {
     this.initDefaultData();
@@ -35,7 +45,10 @@ class ThaiPlusDB {
     }
 
     if (localStorage.getItem(DB_KEY_AUTH_USER) === null) {
-      localStorage.setItem(DB_KEY_AUTH_USER, JSON.stringify({ role: 'guest', id: null, name: '' }));
+      localStorage.setItem(
+        DB_KEY_AUTH_USER,
+        JSON.stringify(TEMP_DEMO_BYPASS_LOGIN ? DEMO_PREVIEW_USER : { role: 'guest', id: null, name: '' })
+      );
     }
 
     if (localStorage.getItem(DB_KEY_ROLE) === null) {
@@ -247,6 +260,8 @@ class ThaiPlusDB {
       try {
         if (data.user) {
           this.setAuthUser(data.user);
+        } else if (TEMP_DEMO_BYPASS_LOGIN) {
+          this.setAuthUser(DEMO_PREVIEW_USER);
         } else {
           this.setAuthUser({ role: 'guest', id: null, name: '' });
         }
@@ -1811,14 +1826,20 @@ class ThaiPlusDB {
   }
 
 
-  // --- Online Cloud Sync & Sub-Agent Auth Methods (Fail-Closed) ---
+  // --- Online Cloud Sync & Sub-Agent Auth Methods (Fail-Closed when bypass is off) ---
   getAuthUser() {
     try {
       const stored = localStorage.getItem(DB_KEY_AUTH_USER);
-      if (stored) return JSON.parse(stored);
-      return { role: 'guest', id: null, name: '' };
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (TEMP_DEMO_BYPASS_LOGIN && (!parsed || parsed.role === 'guest')) {
+          return DEMO_PREVIEW_USER;
+        }
+        return parsed;
+      }
+      return TEMP_DEMO_BYPASS_LOGIN ? DEMO_PREVIEW_USER : { role: 'guest', id: null, name: '' };
     } catch (e) {
-      return { role: 'guest', id: null, name: '' };
+      return TEMP_DEMO_BYPASS_LOGIN ? DEMO_PREVIEW_USER : { role: 'guest', id: null, name: '' };
     }
   }
 
